@@ -151,11 +151,25 @@ export class ProductsService {
       if (!account) throw new NotFoundException('Conta contábil de estoque não encontrada.');
       this.assertAccountType(account, 'de estoque');
     }
+    if (dto.revenueAccountId) {
+      const revenue = await this.prisma.account.findFirst({
+        where: { id: dto.revenueAccountId, companyId },
+      });
+      if (!revenue) throw new NotFoundException('Conta de receita não encontrada.');
+      this.assertAccountType(revenue, 'de receita');
+    }
+    if (dto.cmvAccountId) {
+      const cmv = await this.prisma.account.findFirst({
+        where: { id: dto.cmvAccountId, companyId },
+      });
+      if (!cmv) throw new NotFoundException('Conta de CMV não encontrada.');
+      this.assertAccountType(cmv, 'de custo (CMV)');
+    }
 
     const active =
       dto.active === undefined ? product.active : dto.active === 'true' || dto.active === true;
 
-    const updated = await this.prisma.product.update({
+    return this.prisma.product.update({
       where: { id },
       data: {
         ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
@@ -173,14 +187,6 @@ export class ProductsService {
       },
       include: { inventoryAccount: { select: { code: true, name: true } } },
     });
-
-    if (dto.revenueAccountId && dto.revenueAccountId !== product.revenueAccountId) {
-      const revenue = await this.prisma.account.findFirst({
-        where: { id: dto.revenueAccountId, companyId },
-      });
-      if (revenue) this.assertAccountType(revenue, 'de receita');
-    }
-    return updated;
   }
 
   async remove(companyId: string, id: string) {

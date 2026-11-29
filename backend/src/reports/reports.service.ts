@@ -578,8 +578,9 @@ export class ReportsService {
       composition: {
         ativoCirculante: num(groupTotal('ATIVO_CIRCULANTE')),
         ativoNaoCirculante: num(groupTotal('ATIVO_NAO_CIRCULANTE')),
-        passivoCirculante: num(groupTotal('PASSIVO_CIRCULANTE')),
-        passivoNaoCirculante: num(groupTotal('PASSIVO_NAO_CIRCULANTE')),
+        // Saldos de passivo são credores (débito − crédito negativo); exibimos positivo.
+        passivoCirculante: num(groupTotal('PASSIVO_CIRCULANTE').negated()),
+        passivoNaoCirculante: num(groupTotal('PASSIVO_NAO_CIRCULANTE').negated()),
         patrimonioLiquido: num(totals.patrimonioLiquido),
       },
       stock: {

@@ -177,26 +177,38 @@ export class ImportOpeningService {
     } as any);
 
     const items = await this.mapRows(company.id, rows);
-    const openingDate = new Date(`${String(payload.openingDate).slice(0, 10)}T12:00:00`);
-    const endDate = new Date(openingDate);
-    endDate.setFullYear(endDate.getFullYear() + 1);
-    endDate.setDate(endDate.getDate() - 1);
-    const year = openingDate.getFullYear();
+    const openingIso = String(payload.openingDate).slice(0, 10);
+    const openingDate = new Date(`${openingIso}T00:00:00.000Z`);
+    const endDate = new Date(
+      Date.UTC(
+        openingDate.getUTCFullYear() + 1,
+        openingDate.getUTCMonth(),
+        openingDate.getUTCDate() - 1,
+      ),
+    );
+    const year = openingDate.getUTCFullYear();
 
-    const opening = await this.companies.completeOpening(user, company.id, {
-      period: {
-        name: `Exercício ${year}`,
-        startDate: String(payload.openingDate).slice(0, 10),
-        endDate: endDate.toISOString().slice(0, 10),
-      },
-      capital: initialCapital,
-      items: items.map((item) => ({
-        kind: item.kind,
-        description: item.description,
-        accountId: item.accountId,
-        value: item.value,
-      })),
-    } as any);
+    let opening: Awaited<ReturnType<CompaniesService['completeOpening']>>;
+    try {
+      opening = await this.companies.completeOpening(user, company.id, {
+        period: {
+          name: `Exercício ${year}`,
+          startDate: openingIso,
+          endDate: endDate.toISOString().slice(0, 10),
+        },
+        capital: initialCapital,
+        items: items.map((item) => ({
+          kind: item.kind,
+          description: item.description,
+          accountId: item.accountId,
+          value: item.value,
+        })),
+      } as any);
+    } catch (error) {
+      // Não deixa empresa órfã (em rascunho) quando a abertura falha.
+      await this.prisma.company.delete({ where: { id: company.id } }).catch(() => undefined);
+      throw error;
+    }
 
     return {
       companyId: company.id,

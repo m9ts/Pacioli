@@ -57,6 +57,11 @@ export class PeriodsService {
       include: { _count: { select: { entries: true } } },
     });
     if (!period) throw new NotFoundException('Período contábil não encontrado.');
+    if (period.status === PeriodStatus.CLOSED && (dto.startDate || dto.endDate)) {
+      throw new BadRequestException(
+        'Período encerrado: as datas não podem ser alteradas. Reabra o período antes de ajustá-las.',
+      );
+    }
 
     const start = dto.startDate ? startOfDay(dto.startDate) : period.startDate;
     const end = dto.endDate ? endOfDay(dto.endDate) : period.endDate;

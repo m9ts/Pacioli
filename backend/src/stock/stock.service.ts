@@ -121,6 +121,21 @@ export class StockService {
           );
         }
 
+        if (dto.customerId) {
+          const customer = await tx.customer.findFirst({
+            where: { id: dto.customerId, companyId },
+            select: { id: true },
+          });
+          if (!customer) throw new NotFoundException('Cliente não encontrado nesta empresa.');
+        }
+        if (dto.supplierId) {
+          const supplier = await tx.supplier.findFirst({
+            where: { id: dto.supplierId, companyId },
+            select: { id: true },
+          });
+          if (!supplier) throw new NotFoundException('Fornecedor não encontrado nesta empresa.');
+        }
+
         const currentQty = dec(product.quantity);
         const currentAvg = dec(product.averageCost);
 

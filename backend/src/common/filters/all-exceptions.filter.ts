@@ -31,9 +31,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof body === 'string') {
         message = body;
       } else if (typeof body === 'object' && body !== null) {
-        const payload = body as any;
-        message = payload.message ?? message;
-        details = payload.details;
+        const payload = body as {
+          message?: string | string[];
+          details?: unknown;
+          errors?: unknown;
+        };
+        // O ValidationPipe devolve `message` como array; normalizamos para texto.
+        if (Array.isArray(payload.message)) {
+          message = payload.message.join(' ');
+        } else if (typeof payload.message === 'string') {
+          message = payload.message;
+        }
+        details = payload.details ?? payload.errors;
       }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       switch (exception.code) {

@@ -92,7 +92,14 @@ export class DepreciationService {
         ...(dto.assetId ? { id: dto.assetId } : {}),
       },
       include: {
-        records: { where: { referenceYear: dto.year, referenceMonth: dto.month } },
+        records: {
+          where: {
+            referenceYear: dto.year,
+            referenceMonth: dto.month,
+            // Estornos não bloqueiam nova contabilização no mesmo mês.
+            status: { not: DepreciationStatus.ESTORNADO },
+          },
+        },
       },
       orderBy: { code: 'asc' },
     });
@@ -199,21 +206,44 @@ export class DepreciationService {
             data: { accumulatedDepreciation: newAccumulated },
           });
 
-          await tx.depreciationRecord.create({
-            data: {
-              companyId,
-              assetId: asset.id,
-              referenceYear: dto.year,
-              referenceMonth: dto.month,
-              date,
-              openingValue: dec(asset.acquisitionValue),
-              depreciationAmount: money(row.amount),
-              accumulatedDepreciation: newAccumulated,
-              bookValue: dec(asset.acquisitionValue).minus(newAccumulated),
-              status: DepreciationStatus.CONTABILIZADO,
-              journalEntryId: entry.id,
+          const recordData = {
+            companyId,
+            assetId: asset.id,
+            referenceYear: dto.year,
+            referenceMonth: dto.month,
+            date,
+            openingValue: dec(asset.acquisitionValue),
+            depreciationAmount: money(row.amount),
+            accumulatedDepreciation: newAccumulated,
+            bookValue: dec(asset.acquisitionValue).minus(newAccumulated),
+            status: DepreciationStatus.CONTABILIZADO,
+            journalEntryId: entry.id,
+          };
+
+          // O mês pode ter um registro estornado: reaproveitamos a linha (unique por ativo/mês).
+          const existingRecord = await tx.depreciationRecord.findUnique({
+            where: {
+              assetId_referenceYear_referenceMonth: {
+                assetId: asset.id,
+                referenceYear: dto.year,
+                referenceMonth: dto.month,
+              },
             },
+            select: { id: true, status: true },
           });
+          if (existingRecord) {
+            if (existingRecord.status !== DepreciationStatus.ESTORNADO) {
+              throw new BadRequestException(
+                `Ativo ${asset.code} — ${asset.name} já possui depreciação contabilizada neste mês.`,
+              );
+            }
+            await tx.depreciationRecord.update({
+              where: { id: existingRecord.id },
+              data: recordData,
+            });
+          } else {
+            await tx.depreciationRecord.create({ data: recordData });
+          }
 
           results.push({ assetId: asset.id, code: asset.code, amount: row.amount, entryId: entry.id });
         }

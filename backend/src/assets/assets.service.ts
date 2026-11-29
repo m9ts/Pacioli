@@ -103,6 +103,14 @@ export class AssetsService {
           dto.assetAccountId,
         );
 
+        if (dto.supplierId) {
+          const supplier = await tx.supplier.findFirst({
+            where: { id: dto.supplierId, companyId },
+            select: { id: true },
+          });
+          if (!supplier) throw new NotFoundException('Fornecedor não encontrado nesta empresa.');
+        }
+
         const depreciationAccount = await tx.account.findFirst({
           where: { companyId, referenceCode: 'DEPRECIACAO_ACUMULADA' },
         });
