@@ -55,9 +55,11 @@ export default function EmpresasPage() {
 
   const accounts = useQuery({
     enabled: Boolean(wizard),
-    queryKey: ['accounts-options', company?.id],
+    queryKey: ['accounts-options', wizard?.id],
     queryFn: async () => {
-      const { data } = await api.get<Account[]>('/accounts');
+      const { data } = await api.get<Account[]>('/accounts', {
+        headers: { 'x-company-id': wizard!.id },
+      });
       return data.filter((account) => account.type === 'ANALITICA' && account.active);
     },
   });
@@ -76,7 +78,7 @@ export default function EmpresasPage() {
     setSaving(true);
     try {
       const name = create.name.trim();
-      const year = new Date().getFullYear();
+      const year = new Date().getUTCFullYear();
       const { data } = await api.post<CompanySummary>('/companies', {
         legalName: name,
         tradeName: name,
@@ -108,7 +110,7 @@ export default function EmpresasPage() {
   async function openWizard(target: CompanySummary) {
     setWizard(target);
     setStep(1);
-    const year = new Date(target.openingDate).getFullYear();
+    const year = new Date(target.openingDate).getUTCFullYear();
     setPeriod({
       name: `Exercício ${year}`,
       startDate: `${year}-01-01`,
@@ -125,7 +127,7 @@ export default function EmpresasPage() {
     (acc, item) => acc + (item.kind === 'OBRIGACAO' ? -(Number(item.value) || 0) : Number(item.value) || 0),
     0,
   );
-  const expectedPl = capitalTotal + itemsTotal;
+  const capitalRemaining = capitalTotal - itemsTotal;
 
   async function submitOpening() {
     if (!wizard) return;
@@ -358,9 +360,8 @@ export default function EmpresasPage() {
             <div className="flex flex-col gap-3">
               <p className="text-body-sm text-slate-500">
                 Adicione bens, direitos e obrigações que a empresa já possui na abertura
-                (opcional). Obs.: a conta{' '}
-                <strong>Lucros ou Prejuízos Acumulados</strong> receberá o complemento para o
-                balanço fechar.
+                (opcional). O saldo líquido (bens + direitos − obrigações) é pago com o capital
+                integralizado; se superar o capital, aumente o capital social.
               </p>
               {items.map((item, index) => (
                 <div key={index} className="grid grid-cols-[130px_1fr_150px] gap-2">
@@ -421,10 +422,25 @@ export default function EmpresasPage() {
               >
                 <Plus className="h-3.5 w-3.5" /> Adicionar item
               </Button>
-              <div className="rounded-lg bg-slate-50 p-3 text-body-sm">
-                <span className="text-slate-500">Capital + itens = </span>
-                <strong className="tabular">{formatCurrency(expectedPl)}</strong>
-                <span className="text-slate-500"> no Patrimônio Líquido</span>
+              <div className="flex flex-col gap-1 rounded-lg bg-slate-50 p-3 text-body-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Capital social (PL)</span>
+                  <strong className="tabular">{formatCurrency(capitalTotal)}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Patrimônio inicial líquido</span>
+                  <strong className="tabular">{formatCurrency(itemsTotal)}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Caixa restante após a abertura</span>
+                  <strong
+                    className={
+                      capitalRemaining < 0 ? 'tabular text-red-600' : 'tabular'
+                    }
+                  >
+                    {formatCurrency(capitalRemaining)}
+                  </strong>
+                </div>
               </div>
             </div>
           )}

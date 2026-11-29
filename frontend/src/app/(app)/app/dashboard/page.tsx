@@ -40,6 +40,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
+const COMPOSITION_LABELS: Record<string, string> = {
+  ativoCirculante: 'Ativo circulante',
+  ativoNaoCirculante: 'Ativo não circulante',
+  passivoCirculante: 'Passivo circulante',
+  passivoNaoCirculante: 'Passivo não circulante',
+  patrimonioLiquido: 'Patrimônio líquido',
+};
+
 const PIE_COLORS = ['#12304f', '#2b5591', '#3a6bab', '#94b4d9', '#c9a227', '#e0b23c', '#875e1a'];
 
 // Os oito módulos exigidos pela disciplina, com uma frase explicando cada um.
@@ -195,7 +203,10 @@ export default function DashboardPage() {
 
   const composition = Object.entries(data.composition)
     .filter(([, value]) => Math.abs(value) > 0.005)
-    .map(([key, value]) => ({ name: key, value: Number(value.toFixed(2)) }));
+    .map(([key, value]) => ({
+      name: COMPOSITION_LABELS[key] ?? key,
+      value: Number(value.toFixed(2)),
+    }));
 
   return (
     <div className="flex flex-col gap-6">

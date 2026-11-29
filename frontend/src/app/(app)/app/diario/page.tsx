@@ -41,7 +41,7 @@ interface DraftLine {
 export default function DiarioPage() {
   const { company, user } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.canWrite !== false && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
 
   const [page, setPage] = React.useState(1);
   const [from, setFrom] = React.useState('');

@@ -92,7 +92,7 @@ const SUMMARY_LINES: { key: keyof DreSummary | 'saldo'; label: string; signed?: 
 export default function DrePage() {
   const { company, user } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.canWrite !== false && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
   const [from, setFrom] = React.useState('');
   const [to, setTo] = React.useState('');
   const [compare, setCompare] = React.useState(false);

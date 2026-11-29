@@ -18,7 +18,8 @@ const WAKE_MESSAGE =
   'O servidor está iniciando (hospedagem gratuita) e isso pode levar até 1 minuto. Tente novamente em instantes.';
 
 api.interceptors.request.use((config) => {
-  if (activeCompanyId) {
+  // Respeita um x-company-id definido explicitamente na chamada (ex.: assistente de abertura).
+  if (activeCompanyId && !config.headers['x-company-id']) {
     config.headers['x-company-id'] = activeCompanyId;
   }
   return config;

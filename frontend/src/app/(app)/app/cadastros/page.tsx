@@ -44,7 +44,7 @@ const EMPTY = { name: '', document: '', email: '', phone: '', address: '' };
 export default function CadastrosPage() {
   const { company, user } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.canWrite !== false && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
   const [open, setOpen] = React.useState(false);
   const [kind, setKind] = React.useState<'customer' | 'supplier'>('customer');
   const [form, setForm] = React.useState(EMPTY);

@@ -76,14 +76,14 @@ export default function ImportSpreadsheetPage() {
       router.refresh();
     } catch (error: any) {
       const data = error?.response?.data;
-      const payload = data?.message;
-      if (payload && typeof payload === 'object') {
-        toast.error(payload.message ?? 'A planilha contém problemas.');
-        if (Array.isArray(payload.errors)) {
-          payload.errors.slice(0, 4).forEach((item: string) => toast.error(item));
-        }
-      } else {
-        toast.error(payload ?? error?.message ?? 'Falha ao importar a planilha.');
+      const message =
+        typeof data?.message === 'string'
+          ? data.message
+          : (error?.message ?? 'Falha ao importar a planilha.');
+      toast.error(message);
+      const details = data?.details ?? data?.errors;
+      if (Array.isArray(details)) {
+        details.slice(0, 4).forEach((item: unknown) => toast.error(String(item)));
       }
     } finally {
       setSaving(false);

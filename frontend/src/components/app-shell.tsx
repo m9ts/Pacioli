@@ -262,7 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </p>
             )}
           </div>
-          {company?.canWrite === false && (
+          {company?.accessRole === 'PROFESSOR' && (
             <Badge variant="outline" className="hidden sm:inline-flex">
               Modo leitura
             </Badge>

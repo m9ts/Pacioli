@@ -51,7 +51,7 @@ const MONTHS = [
 export default function DepreciacaoPage() {
   const { company, user } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.canWrite !== false && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
 
   const [period, setPeriod] = React.useState(() => {
     const now = new Date();
