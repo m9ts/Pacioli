@@ -26,20 +26,37 @@ automática.
 
 ## 1. Como entrar no site
 
-### Entrar como visitante (sem cadastro)
+### Usar como visitante (sem cadastro)
 
 1. Abra o site.
 2. Escolha **Começar nova empresa** ou **Carregar planilha**.
-3. O sistema cria automaticamente uma sessão de visitante e leva você para o painel.
+3. Pronto: o sistema cria uma sessão de visitante e leva você ao painel.
 
-É a forma mais rápida de experimentar. A sessão é temporária: se ela expirar, os dados
-daquela sessão não podem ser recuperados pelo site. Para um trabalho que precisa durar
-vários dias, crie uma conta.
+É a forma mais rápida de usar o simulador. A sessão de visitante dura **7 dias** no mesmo
+navegador: se você fechar e abrir o navegador dentro desse prazo, continua de onde parou.
+Depois de 7 dias sem acesso, a sessão expira.
 
-### Criar uma conta
+### Guardar os dados (recomendado)
+
+Para não perder o trabalho quando a sessão expirar:
+
+1. No menu lateral, clique em **Salvar meus dados** (o botão aparece apenas para visitantes).
+2. Informe **nome completo**, **e-mail** e **senha** (mínimo de 8 caracteres).
+3. Clique em **Salvar dados**.
+
+Sua conta é criada a partir da própria sessão de visitante: **as empresas e os lançamentos
+continuam os mesmos**. Depois disso, você pode entrar de qualquer navegador.
+
+### Entrar em uma conta existente
+
+1. Na página inicial, clique em **Já tem conta? Entrar**, ou acesse `/entrar`.
+2. Informe o e-mail e a senha definidos ao salvar os dados.
+
+### Criar uma conta do zero
 
 1. Acesse o endereço do site acrescentando `/registrar`
-   (ex.: `https://pacioli-web.pacioli-app.workers.dev/registrar`).
+   (ex.: `https://pacioli-web.pacioli-app.workers.dev/registrar`), ou clique em
+   **Criar conta** na tela de entrada.
 2. Informe **nome completo**, **e-mail** e **senha** (mínimo de 8 caracteres).
 3. **Alunos:** deixe o campo *Código de convite* em branco.
 4. **Professores:** informe o código de convite fornecido pela instituição. Sem o código,
@@ -127,7 +144,8 @@ O menu lateral é organizado em cinco grupos:
 
 No topo da tela ficam o nome da empresa ativa, o botão **Exportar balancete** e o botão
 **Sair**. Quando o usuário é professor em uma empresa compartilhada, aparece o aviso
-**Modo leitura**.
+**Modo leitura**. No rodapé do menu lateral, visitantes veem o botão **Salvar meus dados**,
+que transforma a sessão em conta permanente.
 
 ---
 
@@ -394,8 +412,16 @@ Somente enquanto o período não tiver lançamentos e não estiver encerrado.
 Na **DRE**, com o período revisado, clique em **Encerrar**.
 
 **Perdi o acesso à sessão de visitante. E agora?**
-Sessões de visitante são temporárias. Para trabalhos longos, crie uma conta em `/registrar`
-antes de começar.
+Sessões de visitante duram 7 dias no mesmo navegador e não podem ser recuperadas depois de
+expirarem. Para evitar, use **Salvar meus dados** no menu lateral antes do prazo.
+
+**Fechei o navegador. Perco o que fiz?**
+Não, se reabrir no mesmo navegador dentro de 7 dias. A sessão fica guardada no navegador.
+Para manter o trabalho por mais tempo, clique em **Salvar meus dados** e crie sua conta.
+
+**Qual a diferença entre visitante e conta?**
+O visitante usa o site sem cadastro, mas a sessão expira em 7 dias. A conta é permanente e
+pode ser acessada de qualquer navegador pela tela **Entrar**.
 
 **Posso ter mais de uma empresa?**
 Sim. Crie quantas precisar em **Minhas Empresas** e use **Selecionar** para alternar.
