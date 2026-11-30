@@ -74,11 +74,15 @@ export default function LandingPage() {
             Você pode experimentar sem cadastro — os dados ficam salvos neste navegador por 7
             dias.
           </p>
-          <p className="text-center text-xs text-navy-400">
-            <Link href="/entrar" className="font-semibold text-navy-600 hover:underline">
-              Já tem conta? Entrar
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-body-sm">
+            <Link href="/entrar" className="font-semibold text-navy-700 hover:underline">
+              Entrar na conta
             </Link>
-          </p>
+            <span aria-hidden className="h-4 w-px bg-navy-200" />
+            <Link href="/registrar" className="font-semibold text-navy-700 hover:underline">
+              Criar conta
+            </Link>
+          </div>
           <p className="text-center text-xs text-navy-400">
             Inspirado em Luca Pacioli, pai da contabilidade por partidas dobradas (1494).
           </p>
