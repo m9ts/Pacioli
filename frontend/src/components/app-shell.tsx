@@ -347,6 +347,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </header>
 
+        {company?.status === 'DRAFT' && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-gold-200 bg-gold-50 px-4 py-2 text-body-sm text-gold-900 lg:px-8">
+            <Building2 className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">
+              Abertura pendente: defina o período contábil e o capital social para liberar os
+              lançamentos desta empresa.
+            </span>
+            {company.canWrite !== false && (
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/app/empresas">Concluir abertura</Link>
+              </Button>
+            )}
+          </div>
+        )}
+
         {user && !user.isGuest && !user.emailVerified && !bannerDismissed && (
           <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-body-sm text-amber-900 lg:px-8">
             <MailWarning className="h-4 w-4 shrink-0" />
