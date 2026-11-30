@@ -761,7 +761,7 @@ export default function EstoquePage() {
               required
               hint={
                 movementForm.type === 'SAIDA'
-                  ? 'Saidas por ajuste usam o custo médio atual.'
+                  ? 'Saídas por ajuste usam o custo médio atual.'
                   : undefined
               }
             >
