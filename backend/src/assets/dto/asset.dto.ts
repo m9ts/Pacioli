@@ -46,11 +46,23 @@ export class CreateAssetDto {
   @IsDateString()
   acquisitionDate: string;
 
-  @ApiProperty({ example: 4500 })
+  @ApiProperty({ example: 4500, description: 'Valor de aquisição por unidade.' })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01, { message: 'Informe o valor de aquisição.' })
   acquisitionValue: number;
+
+  @ApiPropertyOptional({
+    example: 1,
+    description:
+      'Quantidade de bens idênticos. Cada unidade vira um ativo separado, com código próprio e depreciação individual.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1, { message: 'A quantidade deve ser de pelo menos 1.' })
+  @Max(99, { message: 'Cadastre no máximo 99 unidades por vez.' })
+  quantity?: number;
 
   @ApiPropertyOptional()
   @IsOptional()

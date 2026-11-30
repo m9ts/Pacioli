@@ -77,9 +77,28 @@ export class AssetsService {
     return this.journal.accountByRef(tx, companyId, reference, 'registrar a aquisição do ativo');
   }
 
+  private buildCodes(baseCode: string, quantity: number) {
+    if (quantity === 1) return [baseCode.slice(0, 30)];
+    return Array.from({ length: quantity }, (_, index) => {
+      const suffix = `-${index + 1}`;
+      return `${baseCode.slice(0, 30 - suffix.length)}${suffix}`;
+    });
+  }
+
   async create(companyId: string, user: AuthUser, dto: CreateAssetDto) {
-    const exists = await this.prisma.asset.findFirst({ where: { companyId, code: dto.code } });
-    if (exists) throw new BadRequestException(`Já existe um ativo com o código ${dto.code}.`);
+    const quantity = dto.quantity ?? 1;
+    const codes = this.buildCodes(dto.code.trim(), quantity);
+    const existing = await this.prisma.asset.findMany({
+      where: { companyId, code: { in: codes } },
+      select: { code: true },
+    });
+    if (existing.length > 0) {
+      throw new BadRequestException(
+        quantity === 1
+          ? `Já existe um ativo com o código ${codes[0]}.`
+          : `Já existe ativo com o(s) código(s): ${existing.map((item) => item.code).join(', ')}.`,
+      );
+    }
     if (dto.usefulLifeMonths < 1) {
       throw new BadRequestException('Informe a vida útil em meses.');
     }
@@ -93,6 +112,8 @@ export class AssetsService {
     }
 
     const paymentMethod = dto.paymentMethod ?? PaymentMethod.DINHEIRO;
+    const totalValue = money(value.times(quantity));
+    const name = dto.name.trim();
 
     const asset = await this.prisma.$transaction(
       async (tx) => {
@@ -123,27 +144,33 @@ export class AssetsService {
           );
         }
 
-        const created = await tx.asset.create({
-          data: {
-            companyId,
-            code: dto.code.trim(),
-            name: dto.name.trim(),
-            category: dto.category,
-            description: dto.description,
-            acquisitionDate: startOfDay(dto.acquisitionDate),
-            acquisitionValue: value,
-            supplierId: dto.supplierId,
-            supplierName: dto.supplierName,
-            location: dto.location,
-            assetAccountId: assetAccount.id,
-            depreciationAccountId: depreciationAccount.id,
-            depreciationExpenseAccountId: expenseAccount.id,
-            acquisitionMethod: dto.acquisitionMethod,
-            usefulLifeMonths: dto.usefulLifeMonths,
-            residualValue: residual,
-            depreciationMethod: DepreciationMethod.LINEAR,
-          },
-        });
+        const created: { id: string; code: string }[] = [];
+        for (let index = 0; index < quantity; index += 1) {
+          created.push(
+            await tx.asset.create({
+              data: {
+                companyId,
+                code: codes[index],
+                name,
+                category: dto.category,
+                description: dto.description,
+                acquisitionDate: startOfDay(dto.acquisitionDate),
+                acquisitionValue: value,
+                supplierId: dto.supplierId,
+                supplierName: dto.supplierName,
+                location: dto.location,
+                assetAccountId: assetAccount.id,
+                depreciationAccountId: depreciationAccount.id,
+                depreciationExpenseAccountId: expenseAccount.id,
+                acquisitionMethod: dto.acquisitionMethod,
+                usefulLifeMonths: dto.usefulLifeMonths,
+                residualValue: residual,
+                depreciationMethod: DepreciationMethod.LINEAR,
+              },
+              select: { id: true, code: true },
+            }),
+          );
+        }
 
         const creditRef =
           dto.acquisitionMethod === AcquisitionMethod.A_VISTA
@@ -156,25 +183,39 @@ export class AssetsService {
           throw new BadRequestException('Forma de aquisição sem contrapartida configurada.');
         }
 
+        const firstCode = created[0].code;
+        const lastCode = created[created.length - 1].code;
+        const history =
+          quantity === 1
+            ? `Aquisição de ativo: ${name} (${firstCode})`
+            : `Aquisição de ${quantity} ativos: ${name} (${firstCode} a ${lastCode})`;
+
         const entry = await this.journal.postEntry(tx, {
           companyId,
           date: startOfDay(dto.acquisitionDate),
-          history: `Aquisição de ativo: ${created.name} (${created.code})`,
+          history,
           source: JournalSource.AQUISICAO_ATIVO,
-          sourceId: created.id,
+          sourceId: created[0].id,
           createdById: user.id,
           lines: [
             {
               accountId: assetAccount.id,
-              debit: value,
-              description: `${CATEGORY_LABELS[created.category]} — ${created.name}`,
+              debit: totalValue,
+              description:
+                quantity === 1
+                  ? `${CATEGORY_LABELS[dto.category]} — ${name}`
+                  : `${quantity} × ${CATEGORY_LABELS[dto.category]} — ${name}`,
             },
-            { accountRef: creditRef, credit: value, description: 'Contrapartida da aquisição' },
+            {
+              accountRef: creditRef,
+              credit: totalValue,
+              description: 'Contrapartida da aquisição',
+            },
           ],
         });
 
-        await tx.asset.update({
-          where: { id: created.id },
+        await tx.asset.updateMany({
+          where: { id: { in: created.map((item) => item.id) } },
           data: { journalEntryId: entry.id },
         });
 
@@ -184,14 +225,17 @@ export class AssetsService {
             userId: user.id,
             action: 'CREATE',
             entity: 'Asset',
-            entityId: created.id,
-            description: `Ativo ${created.code} — ${created.name} adquirido por ${value.toFixed(2)}.`,
+            entityId: created[0].id,
+            description:
+              quantity === 1
+                ? `Ativo ${firstCode} — ${name} adquirido por ${totalValue.toFixed(2)}.`
+                : `${quantity} ativos ${name} (${firstCode} a ${lastCode}) adquiridos por ${totalValue.toFixed(2)}.`,
           },
           tx,
         );
 
         return tx.asset.findUnique({
-          where: { id: created.id },
+          where: { id: created[0].id },
           include: { assetAccount: { select: { code: true, name: true } }, supplier: true },
         });
       },

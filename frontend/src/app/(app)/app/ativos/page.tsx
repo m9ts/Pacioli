@@ -48,6 +48,7 @@ interface AssetForm {
   category: string;
   acquisitionDate: string;
   acquisitionValue: string;
+  quantity: string;
   usefulLifeMonths: string;
   residualValue: string;
   acquisitionMethod: string;
@@ -83,6 +84,7 @@ export default function AtivosPage() {
     category: 'MOVEIS_UTENSILIOS',
     acquisitionDate: todayISO(),
     acquisitionValue: '',
+    quantity: '1',
     usefulLifeMonths: '48',
     residualValue: '0',
     acquisitionMethod: 'A_VISTA',
@@ -128,10 +130,25 @@ export default function AtivosPage() {
     },
   });
 
+  function nextAssetCode() {
+    const codes = assets.data?.rows.map((asset) => asset.code) ?? [];
+    const numbers = codes
+      .map((code) => /^ATV-(\d+)$/i.exec(code)?.[1])
+      .filter((value): value is string => Boolean(value))
+      .map(Number);
+    const next = numbers.length > 0 ? Math.max(...numbers) + 1 : codes.length + 1;
+    return `ATV-${String(next).padStart(3, '0')}`;
+  }
+
   async function submitAsset() {
     const form = assetForm;
+    const quantity = Number(form.quantity);
     if (!form.code.trim() || !form.name.trim() || Number(form.acquisitionValue) <= 0) {
-      toast.error('Preencha código, nome e valor de aquisição.');
+      toast.error('Preencha código, nome e valor unitário de aquisição.');
+      return;
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      toast.error('Informe a quantidade de bens (1 a 99).');
       return;
     }
     setSaving(true);
@@ -142,6 +159,7 @@ export default function AtivosPage() {
         category: form.category,
         acquisitionDate: form.acquisitionDate,
         acquisitionValue: Number(form.acquisitionValue),
+        quantity,
         usefulLifeMonths: Number(form.usefulLifeMonths) || 48,
         residualValue: Number(form.residualValue) || 0,
         acquisitionMethod: form.acquisitionMethod,
@@ -150,7 +168,11 @@ export default function AtivosPage() {
         ...(form.supplierName ? { supplierName: form.supplierName } : {}),
         ...(form.description ? { description: form.description } : {}),
       });
-      toast.success('Ativo adquirido e contabilizado!');
+      toast.success(
+        quantity === 1
+          ? 'Ativo adquirido e contabilizado!'
+          : `${quantity} ativos adquiridos e contabilizados!`,
+      );
       setAcquireOpen(false);
       void queryClient.invalidateQueries();
     } catch (error: any) {
@@ -240,9 +262,10 @@ export default function AtivosPage() {
                 onClick={() => {
                   setAssetForm((prev) => ({
                     ...prev,
-                    code: '',
+                    code: nextAssetCode(),
                     name: '',
                     acquisitionValue: '',
+                    quantity: '1',
                   }));
                   setAcquireOpen(true);
                 }}
@@ -383,7 +406,15 @@ export default function AtivosPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Código" required>
+            <Field
+              label="Código"
+              required
+              hint={
+                Number(assetForm.quantity) > 1 && assetForm.code.trim()
+                  ? `Serão criados ${Number(assetForm.quantity)} ativos: ${assetForm.code.trim()}-1 a ${assetForm.code.trim()}-${Number(assetForm.quantity)}.`
+                  : undefined
+              }
+            >
               <Input
                 value={assetForm.code}
                 onChange={(event) => setAssetForm((prev) => ({ ...prev, code: event.target.value }))}
@@ -421,7 +452,31 @@ export default function AtivosPage() {
                 onChange={(event) => setAssetForm((prev) => ({ ...prev, acquisitionDate: event.target.value }))}
               />
             </Field>
-            <Field label="Valor de aquisição" required>
+            <Field
+              label="Quantidade"
+              required
+              hint="Cada unidade vira um ativo separado, com depreciação própria."
+            >
+              <Input
+                type="number"
+                min="1"
+                max="99"
+                step="1"
+                value={assetForm.quantity}
+                onChange={(event) => setAssetForm((prev) => ({ ...prev, quantity: event.target.value }))}
+              />
+            </Field>
+            <Field
+              label="Valor unitário"
+              required
+              hint={
+                Number(assetForm.acquisitionValue) > 0
+                  ? `Total da aquisição: ${formatCurrency(
+                      Number(assetForm.acquisitionValue) * (Number(assetForm.quantity) || 1),
+                    )}`
+                  : undefined
+              }
+            >
               <Input
                 type="number"
                 step="0.01"
@@ -431,7 +486,11 @@ export default function AtivosPage() {
                 placeholder="0,00"
               />
             </Field>
-            <Field label="Vida útil (meses)" required>
+            <Field
+              label="Vida útil (meses)"
+              required
+              hint="Período usado no cálculo da depreciação linear."
+            >
               <Input
                 type="number"
                 min="1"
@@ -439,7 +498,10 @@ export default function AtivosPage() {
                 onChange={(event) => setAssetForm((prev) => ({ ...prev, usefulLifeMonths: event.target.value }))}
               />
             </Field>
-            <Field label="Valor residual">
+            <Field
+              label="Valor residual (por unidade)"
+              hint="Valor estimado ao fim da vida útil; não é depreciado."
+            >
               <Input
                 type="number"
                 step="0.01"
