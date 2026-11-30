@@ -31,3 +31,10 @@ services:
       # URL final do site no Cloudflare (defina depois do deploy do site)
       - key: WEB_URL
         sync: false
+      # E-mail transacional via Brevo (opcional: sem chave o envio é ignorado)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: Pacioli
