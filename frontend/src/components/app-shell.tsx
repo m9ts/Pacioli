@@ -22,7 +22,6 @@ import {
   ShieldCheck,
   TrendingUp,
   Truck,
-  Users,
   Warehouse,
   X,
 } from 'lucide-react';
@@ -335,12 +334,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <FileSpreadsheet className="h-4 w-4" />
             Exportar balancete
           </Button>
-          {user?.role === 'ADMIN' && (
-            <Button variant="ghost" size="sm" onClick={() => router.push('/app/admin/usuarios')}>
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Usuários</span>
-            </Button>
-          )}
           <Button variant="ghost" size="sm" onClick={() => void logout()}>
             <LogOut className="h-4 w-4" />
             <span className="hidden sm:inline">Sair</span>
