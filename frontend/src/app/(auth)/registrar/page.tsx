@@ -42,7 +42,7 @@ export default function RegisterPage() {
         ...(form.inviteCode ? { inviteCode: form.inviteCode } : {}),
       });
       await refresh();
-      toast.success('Conta criada! Vamos configurar sua primeira empresa.');
+      toast.success('Conta criada! Enviamos um e-mail de confirmação.');
       router.push('/app/empresas');
       router.refresh();
     } catch (error: any) {

@@ -10,8 +10,11 @@ import { RoleName } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { ChangePasswordDto, LoginDto, RegisterDto, UpgradeGuestDto, UpdateProfileDto } from './dto/auth.dto';
+import { ChangePasswordDto, ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, UpgradeGuestDto, UpdateProfileDto, VerifyEmailDto } from './dto/auth.dto';
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
+import { confirmationEmail, passwordResetEmail } from '../mail/mail.templates';
+import { createHash } from 'crypto';
 
 const GUEST_EMAIL_SUFFIX = '@visitante.pacioli.local';
 
@@ -25,6 +28,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
   ) {}
 
   private async roleId(name: RoleName) {
@@ -43,6 +47,7 @@ export class AuthService {
       name: user.name,
       email: user.email,
       isGuest: typeof user.email === 'string' && user.email.endsWith(GUEST_EMAIL_SUFFIX),
+      emailVerified: Boolean(user.emailVerifiedAt),
       role: user.role?.name ?? user.role,
       roleLabel:
         user.role?.label ??
@@ -96,6 +101,7 @@ export class AuthService {
     });
 
     const accessToken = await this.sign({ id: user.id, email: user.email, role });
+    await this.sendConfirmationEmail(user);
     return { accessToken, user: this.publicUser(user) };
   }
 
@@ -186,7 +192,158 @@ export class AuthService {
       email: updated.email,
       role: updated.role.name,
     });
+    await this.sendConfirmationEmail(updated);
     return { accessToken, user: this.publicUser(updated) };
+  }
+
+  async verifyEmail(dto: VerifyEmailDto) {
+    const payload = await this.readEmailToken(dto.token, 'email-verify');
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user) throw new BadRequestException('Conta não encontrada para este link.');
+    if (user.email !== payload.email) {
+      throw new BadRequestException(
+        'Este link pertence a um e-mail antigo. Entre na conta e solicite um novo.',
+      );
+    }
+    if (user.emailVerifiedAt) {
+      return { message: 'Seu e-mail já estava confirmado.', emailVerified: true };
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
+    await this.audit.log({
+      userId: user.id,
+      action: 'UPDATE',
+      entity: 'User',
+      entityId: user.id,
+      description: 'E-mail de cadastro confirmado.',
+    });
+
+    return { message: 'E-mail confirmado! Sua conta está protegida.', emailVerified: true };
+  }
+
+  async resendVerification(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Usuário não encontrado.');
+    if (user.email.endsWith(GUEST_EMAIL_SUFFIX)) {
+      throw new BadRequestException(
+        'Contas de visitante não têm e-mail. Use "Salvar meus dados" primeiro.',
+      );
+    }
+    if (user.emailVerifiedAt) {
+      throw new BadRequestException('Seu e-mail já está confirmado.');
+    }
+
+    await this.sendConfirmationEmail(user);
+    return { message: `Enviamos um novo link de confirmação para ${user.email}.` };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    // A resposta é sempre a mesma para não revelar se o e-mail está cadastrado.
+    if (user && user.active && !user.email.endsWith(GUEST_EMAIL_SUFFIX)) {
+      try {
+        const token = await this.signEmailToken(user, 'password-reset');
+        const url = `${this.webUrl()}/redefinir-senha?token=${encodeURIComponent(token)}`;
+        await this.mail.send({
+          to: { email: user.email, name: user.name },
+          ...passwordResetEmail(user.name, url),
+        });
+      } catch (error) {
+        console.error('Falha ao enviar redefinição de senha:', (error as Error).message);
+      }
+    }
+
+    return {
+      message:
+        'Se este e-mail estiver cadastrado, enviaremos as instruções para redefinir a senha.',
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const payload = await this.readEmailToken(dto.token, 'password-reset');
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || !user.active) {
+      throw new BadRequestException('Conta não encontrada para este link.');
+    }
+    if (payload.pwd !== this.passwordFingerprint(user.passwordHash)) {
+      throw new BadRequestException(
+        'Este link já foi usado ou expirou. Solicite uma nova redefinição.',
+      );
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcrypt.hash(dto.password, 10) },
+    });
+    await this.audit.log({
+      userId: user.id,
+      action: 'UPDATE',
+      entity: 'User',
+      entityId: user.id,
+      description: 'Senha redefinida pelo link de recuperação.',
+    });
+
+    return { message: 'Senha alterada! Você já pode entrar com a nova senha.' };
+  }
+
+  private webUrl() {
+    return this.config.get<string>('WEB_URL', 'http://localhost:3000').replace(/\/+$/, '');
+  }
+
+  private emailSecret(kind: 'email-verify' | 'password-reset') {
+    return `${this.config.get<string>('JWT_SECRET')}:${kind}`;
+  }
+
+  private passwordFingerprint(passwordHash: string) {
+    return createHash('sha256').update(passwordHash).digest('hex').slice(0, 16);
+  }
+
+  private async signEmailToken(
+    user: { id: string; email: string; passwordHash: string },
+    kind: 'email-verify' | 'password-reset',
+  ) {
+    return this.jwt.signAsync(
+      {
+        sub: user.id,
+        email: user.email,
+        purpose: kind,
+        ...(kind === 'password-reset'
+          ? { pwd: this.passwordFingerprint(user.passwordHash) }
+          : {}),
+      },
+      { secret: this.emailSecret(kind), expiresIn: kind === 'email-verify' ? '24h' : '1h' },
+    );
+  }
+
+  private async readEmailToken(token: string, kind: 'email-verify' | 'password-reset') {
+    try {
+      return await this.jwt.verifyAsync<{ sub: string; email: string; pwd?: string }>(token, {
+        secret: this.emailSecret(kind),
+      });
+    } catch {
+      throw new BadRequestException(
+        kind === 'email-verify'
+          ? 'Link de confirmação inválido ou expirado. Solicite um novo e-mail.'
+          : 'Link de redefinição inválido ou expirado. Solicite uma nova redefinição.',
+      );
+    }
+  }
+
+  private async sendConfirmationEmail(user: { id: string; name: string; email: string; passwordHash: string }) {
+    try {
+      const token = await this.signEmailToken(user, 'email-verify');
+      const url = `${this.webUrl()}/verificar-email?token=${encodeURIComponent(token)}`;
+      await this.mail.send({
+        to: { email: user.email, name: user.name },
+        ...confirmationEmail(user.name, url),
+      });
+    } catch (error) {
+      // O cadastro nunca falha por causa do envio de e-mail.
+      console.error('Falha ao preparar e-mail de confirmação:', (error as Error).message);
+    }
   }
 
   async me(userId: string) {

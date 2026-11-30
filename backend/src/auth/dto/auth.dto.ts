@@ -64,6 +64,33 @@ export class LoginDto {
   password: string;
 }
 
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'ana@escola.com' })
+  @Transform(({ value }) => String(value ?? '').trim().toLowerCase())
+  @IsEmail({}, { message: 'Informe um e-mail válido.' })
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(10, { message: 'Link inválido. Solicite uma nova redefinição de senha.' })
+  token: string;
+
+  @ApiProperty({ example: 'senhaSegura123' })
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72, { message: 'A senha deve ter no máximo 72 caracteres.' })
+  password: string;
+}
+
+export class VerifyEmailDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(10, { message: 'Link inválido. Solicite um novo e-mail de confirmação.' })
+  token: string;
+}
+
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Ana Souza' })
   @IsOptional()

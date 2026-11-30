@@ -63,6 +63,33 @@ continuam os mesmos**. Depois disso, você pode entrar de qualquer navegador.
    o cadastro de professor não é aceito.
 5. Ao concluir, você é levado para **Minhas Empresas**.
 
+### Confirmar o e-mail
+
+Logo após criar a conta (ou clicar em **Salvar meus dados**), o Pacioli envia um
+e-mail de boas-vindas com o botão **Confirmar e-mail**.
+
+1. Abra o e-mail e clique em **Confirmar e-mail** (o link vale por 24 horas).
+2. A página de confirmação avisa quando o e-mail está validado.
+
+A confirmação **não bloqueia o uso do sistema** — você entra normalmente mesmo
+sem confirmar. Ela serve para provar que o endereço existe e liberar a
+recuperação de senha. Enquanto não confirmar, o painel mostra uma faixa discreta
+com o botão **Reenviar e-mail**.
+
+> Não recebeu? Confira a caixa de spam e confirme se o endereço foi digitado
+> corretamente. Você pode pedir um novo envio pelo botão da faixa no painel.
+
+### Esqueci minha senha
+
+1. Na tela **Entrar**, clique em **Esqueci minha senha** (ou acesse `/recuperar-senha`).
+2. Informe o e-mail da conta e clique em **Enviar instruções**.
+3. Abra o e-mail e clique em **Criar nova senha**. O link vale por **1 hora** e só
+   pode ser usado uma vez.
+4. Escolha a nova senha (mínimo de 8 caracteres) e entre com ela.
+
+Por segurança, a tela sempre responde “se este e-mail estiver cadastrado…”,
+sem revelar se o endereço existe no sistema.
+
 ---
 
 ## 2. Criar e abrir uma empresa
@@ -422,6 +449,18 @@ Para manter o trabalho por mais tempo, clique em **Salvar meus dados** e crie su
 **Qual a diferença entre visitante e conta?**
 O visitante usa o site sem cadastro, mas a sessão expira em 7 dias. A conta é permanente e
 pode ser acessada de qualquer navegador pela tela **Entrar**.
+
+**Preciso confirmar o e-mail para usar o sistema?**
+Não. O login funciona normalmente sem a confirmação. Confirmar o e-mail libera a
+recuperação de senha e evita problemas com endereço digitado errado.
+
+**Esqueci minha senha. Como recupero?**
+Na tela **Entrar**, clique em **Esqueci minha senha**, informe o e-mail da conta e siga o
+link recebido (válido por 1 hora). Se o e-mail não chegar, confira o spam e tente novamente.
+
+**Não recebi o e-mail de confirmação. E agora?**
+Confira a caixa de spam. No painel, use **Reenviar e-mail** na faixa de aviso. Contas de
+visitante não têm e-mail: primeiro clique em **Salvar meus dados**.
 
 **Posso ter mais de uma empresa?**
 Sim. Crie quantas precisar em **Minhas Empresas** e use **Selecionar** para alternar.

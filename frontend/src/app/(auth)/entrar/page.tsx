@@ -88,6 +88,14 @@ export default function LoginPage() {
                 required
               />
             </Field>
+            <div className="-mt-2 text-right">
+              <Link
+                href="/recuperar-senha"
+                className="text-xs font-semibold text-navy-600 hover:underline"
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
             <Button type="submit" size="lg" disabled={loading} className="mt-1 w-full">
               <LogIn className="h-4 w-4" />
               {loading ? 'Entrando…' : 'Entrar'}

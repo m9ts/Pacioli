@@ -86,6 +86,31 @@ detecta e cria tudo automaticamente:
    **guarde-a**, o site vai usar como `API_URL`. Teste:
    `GET https://<sua-api>.onrender.com/api/health` deve responder `{"status":"ok"}`.
 
+### 3.1 E-mail transacional (Brevo)
+
+O cadastro envia um e-mail de boas-vindas com link de confirmação, e a tela
+**Esqueci minha senha** envia o link de redefinição. O plano free do Render
+**bloqueia SMTP**, por isso a API usa a API HTTP do Brevo.
+
+1. Crie uma conta gratuita em <https://www.brevo.com> (plano free: 300 e-mails/dia).
+2. Em **Transactional → Settings → Senders**, adicione e **verifique** o e-mail
+   que será o remetente (pode ser um Gmail seu). Não é necessário domínio próprio.
+3. Em **SMTP & API → API Keys**, crie uma chave e copie o valor.
+4. No Render, abra o serviço `pacioli-api` → **Environment** e adicione:
+
+   | Variável | Valor |
+   | -------- | ----- |
+   | `BREVO_API_KEY` | a chave criada no passo 3 |
+   | `MAIL_FROM` | o e-mail remetente verificado no passo 2 |
+   | `MAIL_FROM_NAME` | `Pacioli` (ou o nome que aparecerá na caixa de entrada) |
+
+5. Faça **Manual Deploy** para aplicar as variáveis.
+
+> **Sem as chaves**: o `MailService` apenas registra um aviso no log e o cadastro
+> continua funcionando normalmente — nenhum usuário fica bloqueado por causa do
+> e-mail. Para testar o envio em produção, cadastre-se e confira a caixa de
+> entrada (e o spam) do endereço informado.
+
 > **Cold start**: o plano free hiberna a API após ~15 min sem uso; a primeira
 > request depois disso demora ~50 s e o edge pode responder um desafio HTML em
 > vez do JSON. Para evitar isso, o repositório inclui o Worker `keepalive/`, que

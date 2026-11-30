@@ -14,6 +14,7 @@ import {
   FileUp,
   LayoutDashboard,
   LogOut,
+  MailWarning,
   Menu,
   Package,
   ScrollText,
@@ -28,7 +29,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
 import { PacioliPortrait } from '@/components/pacioli-portrait';
-import { downloadFile } from '@/lib/api';
+import { downloadFile, api } from '@/lib/api';
 import { ROLE_LABELS, STATUS_LABELS } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -174,6 +175,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [saveOpen, setSaveOpen] = React.useState(false);
+  const [resending, setResending] = React.useState(false);
+
+  async function resendVerification() {
+    setResending(true);
+    try {
+      const { data } = await api.post<{ message?: string }>('/auth/resend-verification');
+      toast.success(data?.message ?? 'E-mail de confirmação reenviado.');
+    } catch (error: any) {
+      toast.error(error?.message ?? 'Não foi possível reenviar o e-mail.');
+    } finally {
+      setResending(false);
+    }
+  }
 
   React.useEffect(() => {
     if (!loading && !user) router.replace('/');
@@ -317,6 +331,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="hidden sm:inline">Sair</span>
           </Button>
         </header>
+
+        {user && !user.isGuest && !user.emailVerified && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-body-sm text-amber-900 lg:px-8">
+            <MailWarning className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">
+              Confirme seu e-mail para garantir a recuperação de senha.
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void resendVerification()}
+              disabled={resending}
+            >
+              {resending ? 'Enviando…' : 'Reenviar e-mail'}
+            </Button>
+          </div>
+        )}
 
         <main className="flex-1 bg-slate-100 px-4 py-6 lg:px-8">
           <div className="mx-auto w-full max-w-7xl">{children}</div>

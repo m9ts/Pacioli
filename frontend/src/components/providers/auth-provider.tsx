@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (input: { name: string; email: string; password: string }) => {
       await api.post('/auth/upgrade', input);
       await refresh();
-      toast.success('Dados salvos! Agora use a tela Entrar para acessar com seu e-mail e senha.');
+      toast.success(`Dados salvos! Enviamos um e-mail de confirmação para ${input.email}.`);
     },
     [refresh],
   );
