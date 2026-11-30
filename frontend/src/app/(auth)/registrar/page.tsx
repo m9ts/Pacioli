@@ -13,7 +13,7 @@ import { useAuth } from '@/components/providers/auth-provider';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { refresh, upgradeGuest, user } = useAuth();
+  const { refresh, upgradeGuest, user, loading: sessionLoading } = useAuth();
   const [form, setForm] = React.useState({
     name: '',
     email: '',
@@ -35,8 +35,12 @@ export default function RegisterPage() {
     }
     setLoading(true);
     try {
+      // Com autofill, o envio pode acontecer antes de a sessão ser carregada.
+      // Espera a resposta para não criar uma conta nova e perder os dados do visitante.
+      let current = user;
+      if (!current && sessionLoading) current = await refresh();
       const input = { name: form.name, email: form.email, password: form.password };
-      if (user?.isGuest && !form.inviteCode) {
+      if (current?.isGuest && !form.inviteCode) {
         // Converte a sessão de visitante em conta permanente, mantendo as empresas já criadas.
         try {
           await upgradeGuest(input);

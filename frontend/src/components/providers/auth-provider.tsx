@@ -15,7 +15,7 @@ interface AuthContextValue {
   loading: boolean;
   selectedCompanyId: string | null;
   selectCompany: (companyId: string | null) => void;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<AuthUser | null>;
   logout: () => Promise<void>;
   /** Cria uma sessão descartável de visitante (sem cadastro) e a carrega. */
   startGuest: () => Promise<AuthUser>;
@@ -50,10 +50,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         typeof window !== 'undefined' ? window.localStorage.getItem(COMPANY_STORAGE_KEY) : null;
       const valid = data.companies.find((company) => company.id === stored);
       applyCompany(valid ? stored : (data.companies[0]?.id ?? null));
+      return data.user;
     } catch {
       setUser(null);
       setCompanies([]);
       applyCompany(null);
+      return null;
     } finally {
       setLoading(false);
     }
