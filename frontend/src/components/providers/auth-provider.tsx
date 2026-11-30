@@ -19,6 +19,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   /** Cria uma sessão descartável de visitante (sem cadastro) e a carrega. */
   startGuest: () => Promise<AuthUser>;
+  /** Converte a sessão de visitante em conta permanente, mantendo os dados. */
+  upgradeGuest: (input: { name: string; email: string; password: string }) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextValue | null>(null);
@@ -79,6 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   }, [refresh]);
 
+  const upgradeGuest = React.useCallback(
+    async (input: { name: string; email: string; password: string }) => {
+      await api.post('/auth/upgrade', input);
+      await refresh();
+      toast.success('Dados salvos! Agora use a tela Entrar para acessar com seu e-mail e senha.');
+    },
+    [refresh],
+  );
+
   const company = companies.find((item) => item.id === selectedCompanyId) ?? null;
 
   return (
@@ -93,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refresh,
         logout,
         startGuest,
+        upgradeGuest,
       }}
     >
       {children}

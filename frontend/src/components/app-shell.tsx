@@ -18,6 +18,7 @@ import {
   Package,
   ScrollText,
   Settings,
+  ShieldCheck,
   TrendingUp,
   Truck,
   Users,
@@ -32,6 +33,16 @@ import { ROLE_LABELS, STATUS_LABELS } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/label';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -162,6 +173,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, company, loading, logout } = useAuth();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [saveOpen, setSaveOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!loading && !user) router.replace('/');
@@ -215,7 +227,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-body-sm font-semibold text-white">{user?.name}</p>
-            <p className="truncate text-xs text-navy-300">{user ? ROLE_LABELS[user.role] : ''}</p>
+            <p className="truncate text-xs text-navy-300">
+              {user ? (user.isGuest ? 'Visitante' : ROLE_LABELS[user.role]) : ''}
+            </p>
           </div>
           <Button
             variant="ghost"
@@ -229,6 +243,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
+        {user?.isGuest && (
+          <button
+            type="button"
+            onClick={() => setSaveOpen(true)}
+            className="mt-2 flex w-full items-center gap-2 rounded-lg bg-gold-500/15 px-2 py-1.5 text-left text-xs font-semibold text-gold-300 transition-colors hover:bg-gold-500/25"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            Salvar meus dados
+          </button>
+        )}
       </div>
     </div>
   );
@@ -298,6 +322,89 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>
+      <SaveGuestDialog open={saveOpen} onOpenChange={setSaveOpen} />
     </div>
+  );
+}
+
+function SaveGuestDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { upgradeGuest } = useAuth();
+  const [form, setForm] = React.useState({ name: '', email: '', password: '' });
+  const [saving, setSaving] = React.useState(false);
+
+  function update(field: keyof typeof form) {
+    return (event: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (form.password.length < 8) {
+      toast.error('A senha deve ter pelo menos 8 caracteres.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await upgradeGuest(form);
+      setForm({ name: '', email: '', password: '' });
+      onOpenChange(false);
+    } catch (error: any) {
+      toast.error(error?.message ?? 'Não foi possível salvar os dados.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Salvar meus dados</DialogTitle>
+          <DialogDescription>
+            Crie uma conta para manter suas empresas. A sessão de visitante e todos os dados
+            continuam os mesmos; depois você poderá entrar com o e-mail e a senha informados.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <Field label="Nome completo" required>
+            <Input value={form.name} onChange={update('name')} placeholder="Seu nome" required />
+          </Field>
+          <Field label="E-mail" required>
+            <Input
+              type="email"
+              value={form.email}
+              onChange={update('email')}
+              placeholder="voce@exemplo.com"
+              autoComplete="email"
+              required
+            />
+          </Field>
+          <Field label="Senha" required hint="Mínimo de 8 caracteres.">
+            <Input
+              type="password"
+              value={form.password}
+              onChange={update('password')}
+              placeholder="••••••••"
+              autoComplete="new-password"
+              required
+            />
+          </Field>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Salvando…' : 'Salvar dados'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

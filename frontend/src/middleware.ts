@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-// Rotas públicas: a landing (/) e o cadastro.
+// Rotas públicas de autenticação: landing (/), cadastro e login.
 // /app/* exige sessão — sem token, volta para a landing.
-const PUBLIC_PATHS = ['/', '/registrar'];
+const AUTH_PATHS = ['/registrar', '/entrar'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasToken = Boolean(request.cookies.get('sc_token')?.value);
 
-  if (pathname === '/registrar') {
+  if (AUTH_PATHS.includes(pathname)) {
     if (hasToken) {
       return NextResponse.redirect(new URL('/app/dashboard', request.url));
     }

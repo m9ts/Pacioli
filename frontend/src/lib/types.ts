@@ -2,6 +2,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  isGuest?: boolean;
   role: 'ADMIN' | 'PROFESSOR' | 'ALUNO';
   roleLabel?: string;
 }

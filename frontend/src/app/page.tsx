@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Building2, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
@@ -68,7 +69,16 @@ export default function LandingPage() {
           />
         </div>
 
-        <div className="animate-fade-up mt-6 [animation-delay:0.3s]">
+        <div className="animate-fade-up mt-6 flex flex-col items-center gap-2 [animation-delay:0.3s]">
+          <p className="text-center text-xs text-navy-400">
+            Você pode experimentar sem cadastro — os dados ficam salvos neste navegador por 7
+            dias.
+          </p>
+          <p className="text-center text-xs text-navy-400">
+            <Link href="/entrar" className="font-semibold text-navy-600 hover:underline">
+              Já tem conta? Entrar
+            </Link>
+          </p>
           <p className="text-center text-xs text-navy-400">
             Inspirado em Luca Pacioli, pai da contabilidade por partidas dobradas (1494).
           </p>

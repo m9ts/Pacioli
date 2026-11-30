@@ -33,6 +33,25 @@ export class RegisterDto {
   teacherCode?: string;
 }
 
+export class UpgradeGuestDto {
+  @ApiProperty({ example: 'Ana Souza' })
+  @IsString()
+  @MinLength(3, { message: 'Informe seu nome completo (mínimo 3 caracteres).' })
+  @MaxLength(120)
+  name: string;
+
+  @ApiProperty({ example: 'ana@escola.com' })
+  @Transform(({ value }) => String(value ?? '').trim().toLowerCase())
+  @IsEmail({}, { message: 'Informe um e-mail válido.' })
+  email: string;
+
+  @ApiProperty({ example: 'senhaSegura123' })
+  @IsString()
+  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
+  @MaxLength(72, { message: 'A senha deve ter no máximo 72 caracteres.' })
+  password: string;
+}
+
 export class LoginDto {
   @ApiProperty({ example: 'ana@escola.com' })
   @Transform(({ value }) => String(value ?? '').trim().toLowerCase())

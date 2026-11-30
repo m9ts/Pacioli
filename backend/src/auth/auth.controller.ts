@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
-import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from './dto/auth.dto';
+import { ChangePasswordDto, LoginDto, RegisterDto, UpgradeGuestDto, UpdateProfileDto } from './dto/auth.dto';
 import { AuthUser, CurrentUser, Public } from '../common/decorators';
 
 @ApiTags('Autenticação')
@@ -54,6 +54,20 @@ export class AuthController {
   @HttpCode(200)
   async guest(@Res({ passthrough: true }) res: Response) {
     const result = await this.auth.guest();
+    this.setSessionCookie(res, result.accessToken);
+    return result;
+  }
+
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('upgrade')
+  @HttpCode(200)
+  async upgrade(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpgradeGuestDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.upgradeGuest(user.id, dto);
     this.setSessionCookie(res, result.accessToken);
     return result;
   }

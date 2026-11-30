@@ -29,8 +29,8 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (form.password.length < 6) {
-      toast.error('A senha deve ter pelo menos 6 caracteres.');
+    if (form.password.length < 8) {
+      toast.error('A senha deve ter pelo menos 8 caracteres.');
       return;
     }
     setLoading(true);
@@ -96,7 +96,7 @@ export default function RegisterPage() {
                 required
               />
             </Field>
-            <Field label="Senha" required hint="Mínimo de 6 caracteres.">
+            <Field label="Senha" required hint="Mínimo de 8 caracteres.">
               <Input
                 type="password"
                 value={form.password}
@@ -127,6 +127,12 @@ export default function RegisterPage() {
           </form>
 
           <p className="text-center text-body-sm text-slate-500">
+            Já tem conta?{' '}
+            <Link href="/entrar" className="font-semibold text-navy-700 hover:underline">
+              Entrar
+            </Link>
+          </p>
+          <p className="-mt-3 text-center text-body-sm text-slate-500">
             <Link href="/" className="font-semibold text-navy-700 hover:underline">
               Voltar para o início
             </Link>

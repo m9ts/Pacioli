@@ -10,8 +10,10 @@ import { RoleName } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../common/prisma/prisma.service';
-import { ChangePasswordDto, LoginDto, RegisterDto, UpdateProfileDto } from './dto/auth.dto';
+import { ChangePasswordDto, LoginDto, RegisterDto, UpgradeGuestDto, UpdateProfileDto } from './dto/auth.dto';
 import { AuditService } from '../audit/audit.service';
+
+const GUEST_EMAIL_SUFFIX = '@visitante.pacioli.local';
 
 @Injectable()
 export class AuthService {
@@ -40,6 +42,7 @@ export class AuthService {
       id: user.id,
       name: user.name,
       email: user.email,
+      isGuest: typeof user.email === 'string' && user.email.endsWith(GUEST_EMAIL_SUFFIX),
       role: user.role?.name ?? user.role,
       roleLabel:
         user.role?.label ??
@@ -120,7 +123,7 @@ export class AuthService {
    * página inicial possa explorar o sistema sem cadastro prévio.
    */
   async guest() {
-    const email = `visitante-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}@visitante.pacioli.local`;
+    const email = `visitante-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}${GUEST_EMAIL_SUFFIX}`;
     const user = await this.prisma.user.create({
       data: {
         name: 'Visitante',
@@ -141,6 +144,49 @@ export class AuthService {
 
     const accessToken = await this.sign({ id: user.id, email: user.email, role: RoleName.ALUNO });
     return { accessToken, user: this.publicUser(user) };
+  }
+
+  async upgradeGuest(userId: string, dto: UpgradeGuestDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { role: true },
+    });
+    if (!user) throw new UnauthorizedException('Usuário não encontrado.');
+    if (!user.email.endsWith(GUEST_EMAIL_SUFFIX)) {
+      throw new BadRequestException(
+        'Esta conta já é permanente. Use a tela Entrar para acessar com seu e-mail e senha.',
+      );
+    }
+
+    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (existing && existing.id !== user.id) {
+      throw new ConflictException('Já existe uma conta com este e-mail.');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        name: dto.name.trim(),
+        email: dto.email,
+        passwordHash: await bcrypt.hash(dto.password, 10),
+      },
+      include: { role: true },
+    });
+
+    await this.audit.log({
+      userId: updated.id,
+      action: 'UPDATE',
+      entity: 'User',
+      entityId: updated.id,
+      description: 'Sessão de visitante convertida em conta permanente.',
+    });
+
+    const accessToken = await this.sign({
+      id: updated.id,
+      email: updated.email,
+      role: updated.role.name,
+    });
+    return { accessToken, user: this.publicUser(updated) };
   }
 
   async me(userId: string) {
