@@ -82,6 +82,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
           ? exception.name
           : 'Error';
 
+    if (status === HttpStatus.TOO_MANY_REQUESTS) {
+      message = 'Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.';
+    }
+
+    if (status === HttpStatus.UNAUTHORIZED) {
+      // Sessão inválida (token expirado, usuário removido/desativado): descarta o cookie
+      // para o visitante conseguir entrar ou criar conta em vez de ficar preso em um vai-e-vem.
+      // Falha de senha no login não derruba uma sessão existente.
+      const request = ctx.getRequest<{ path?: string }>();
+      const isCredentialCheck = Boolean(request?.path?.startsWith('/api/auth/login'));
+      if (!isCredentialCheck) {
+        response.clearCookie(process.env.AUTH_COOKIE_NAME ?? 'sc_token', { path: '/' });
+      }
+    }
+
     if (status >= 500) {
       this.logger.error(
         `${errorName}: ${exception instanceof Error ? exception.message : String(exception)}`,
