@@ -83,6 +83,26 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   cmvAccountId?: string;
+
+  @ApiPropertyOptional({
+    example: 10,
+    description: 'Quantidade inicial em estoque (opcional). Gera uma entrada por ajuste.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  initialQuantity?: number;
+
+  @ApiPropertyOptional({
+    example: 12.5,
+    description: 'Custo unitário do saldo inicial (opcional; obrigatório se houver quantidade).',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @Min(0)
+  initialUnitCost?: number;
 }
 
 export class UpdateProductDto {

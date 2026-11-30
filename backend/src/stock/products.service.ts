@@ -1,12 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AccountType, Prisma } from '@prisma/client';
+import { AccountType, PaymentMethod, Prisma, StockMovementType } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { compareAccountCode } from '../common/utils/account-code';
+import { AuthUser } from '../common/decorators';
 import { CreateProductDto, ListProductsDto, UpdateProductDto } from './dto/stock.dto';
+import { StockService } from './stock.service';
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly stock: StockService,
+  ) {}
 
   private assertAccountType(account: { type: AccountType; active: boolean }, label: string) {
     if (account.type !== AccountType.ANALITICA || !account.active) {
@@ -14,7 +19,7 @@ export class ProductsService {
     }
   }
 
-  async create(companyId: string, dto: CreateProductDto) {
+  async create(companyId: string, user: AuthUser, dto: CreateProductDto) {
     const existing = await this.prisma.product.findFirst({
       where: { companyId, code: dto.code },
     });
@@ -39,7 +44,16 @@ export class ProductsService {
       this.assertAccountType(cmv, 'de custo (CMV)');
     }
 
-    return this.prisma.product.create({
+    const initialQuantity = dto.initialQuantity ?? 0;
+    const initialUnitCost = dto.initialUnitCost ?? 0;
+    if (initialQuantity > 0 && initialUnitCost <= 0) {
+      throw new BadRequestException('Informe o custo unitário do saldo inicial.');
+    }
+    if (initialQuantity <= 0 && initialUnitCost > 0) {
+      throw new BadRequestException('Informe a quantidade do saldo inicial.');
+    }
+
+    const product = await this.prisma.product.create({
       data: {
         companyId,
         code: dto.code.trim(),
@@ -55,6 +69,27 @@ export class ProductsService {
       },
       include: { inventoryAccount: { select: { code: true, name: true } } },
     });
+
+    if (initialQuantity > 0) {
+      try {
+        await this.stock.createMovement(companyId, user, {
+          productId: product.id,
+          type: StockMovementType.ENTRADA,
+          date: new Date().toISOString().slice(0, 10),
+          quantity: initialQuantity,
+          unitValue: initialUnitCost,
+          paymentMethod: PaymentMethod.DINHEIRO,
+          description: 'Saldo inicial informado no cadastro do produto',
+        });
+      } catch (error) {
+        // Sem saldo inicial válido o produto não deve ficar pela metade.
+        await this.prisma.product.delete({ where: { id: product.id } }).catch(() => null);
+        throw error;
+      }
+      return this.findOne(companyId, product.id);
+    }
+
+    return product;
   }
 
   async list(companyId: string, query: ListProductsDto) {

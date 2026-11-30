@@ -50,8 +50,12 @@ export class StockController {
   }
 
   @Post('products')
-  createProduct(@CompanyId() companyId: string, @Body() dto: CreateProductDto) {
-    return this.products.create(companyId, dto);
+  createProduct(
+    @CompanyId() companyId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateProductDto,
+  ) {
+    return this.products.create(companyId, user, dto);
   }
 
   @Patch('products/:id')

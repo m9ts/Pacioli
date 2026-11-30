@@ -47,6 +47,8 @@ interface ProductForm {
   unit: string;
   minimumStock: string;
   salePrice: string;
+  initialQuantity: string;
+  initialUnitCost: string;
   inventoryAccountId: string;
   revenueAccountId: string;
   cmvAccountId: string;
@@ -84,6 +86,8 @@ export default function EstoquePage() {
     unit: 'UN',
     minimumStock: '0',
     salePrice: '0',
+    initialQuantity: '0',
+    initialUnitCost: '',
     inventoryAccountId: '',
     revenueAccountId: '',
     cmvAccountId: '',
@@ -152,12 +156,52 @@ export default function EstoquePage() {
     },
   });
 
+  function openEntry(productId = '') {
+    setMovementForm({ ...emptyMovement, type: 'COMPRA', productId });
+    setMovementOpen(true);
+  }
+
+  function nextProductCode() {
+    const codes = (summary.data?.rows ?? []).map((row) => String(row.code));
+    const numbers = codes
+      .map((code) => /^PRD-(\d+)$/i.exec(code)?.[1])
+      .filter((value): value is string => Boolean(value))
+      .map(Number);
+    const next = numbers.length > 0 ? Math.max(...numbers) + 1 : codes.length + 1;
+    return `PRD-${String(next).padStart(3, '0')}`;
+  }
+
+  function openNewProduct() {
+    const opts = accounts.data ?? [];
+    const byRef = (reference: string) =>
+      opts.find((account) => account.referenceCode === reference)?.id ?? '';
+    setProductForm({
+      ...emptyProduct,
+      code: nextProductCode(),
+      inventoryAccountId: byRef('ESTOQUE'),
+      revenueAccountId: byRef('RECEITA_VENDAS'),
+      cmvAccountId: byRef('CMV'),
+    });
+    setProductOpen(true);
+  }
+
   async function submitProduct() {
     const form = productForm;
     if (!form.code.trim() || !form.name.trim() || !form.inventoryAccountId) {
       toast.error('Preencha código, nome e conta contábil de estoque.');
       return;
     }
+    const initialQuantity = Number(form.initialQuantity) || 0;
+    const initialUnitCost = Number(form.initialUnitCost) || 0;
+    if (initialQuantity > 0 && initialUnitCost <= 0) {
+      toast.error('Informe o custo unitário do saldo inicial.');
+      return;
+    }
+    if (initialQuantity <= 0 && initialUnitCost > 0) {
+      toast.error('Informe a quantidade do saldo inicial.');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -179,10 +223,23 @@ export default function EstoquePage() {
           minimumStock: payload.minimumStock,
           salePrice: payload.salePrice,
         });
+        toast.success('Produto atualizado.');
       } else {
-        await api.post('/stock/products', payload);
+        const { data } = await api.post<{ id?: string }>('/stock/products', {
+          ...payload,
+          ...(initialQuantity > 0 ? { initialQuantity, initialUnitCost } : {}),
+        });
+        if (initialQuantity > 0) {
+          toast.success('Produto cadastrado com saldo inicial!');
+        } else {
+          toast.success('Produto cadastrado. Registre uma entrada para formar o saldo.', {
+            action: {
+              label: 'Registrar entrada',
+              onClick: () => openEntry(data?.id ?? ''),
+            },
+          });
+        }
       }
-      toast.success(form.id ? 'Produto atualizado.' : 'Produto cadastrado.');
       setProductOpen(false);
       setProductForm(emptyProduct);
       void queryClient.invalidateQueries();
@@ -253,6 +310,8 @@ export default function EstoquePage() {
     }
   }
 
+  const zeroStock = (summary.data?.rows ?? []).filter((row) => row.quantity === 0);
+
   if (!company) return <EmptyCompany />;
 
   return (
@@ -285,10 +344,7 @@ export default function EstoquePage() {
               </Button>
               <Button
                 size="sm"
-                onClick={() => {
-                  setProductForm(emptyProduct);
-                  setProductOpen(true);
-                }}
+                onClick={openNewProduct}
               >
                 <Plus className="h-4 w-4" /> Novo produto
               </Button>
@@ -323,6 +379,25 @@ export default function EstoquePage() {
         </Card>
       </div>
 
+      {zeroStock.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-body-sm text-amber-900">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">
+            {zeroStock.length === 1
+              ? `“${zeroStock[0].name}” ainda não tem saldo.`
+              : `${zeroStock.length} produtos ainda não têm saldo.`}{' '}
+            O custo médio e o valor do estoque aparecem após a primeira entrada.
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openEntry(zeroStock.length === 1 ? zeroStock[0].id : '')}
+          >
+            Registrar entrada
+          </Button>
+        </div>
+      )}
+
       <Tabs defaultValue="produtos">
         <TabsList>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
@@ -339,9 +414,19 @@ export default function EstoquePage() {
                     <TableHead>Produto</TableHead>
                     <TableHead className="w-28">Un.</TableHead>
                     <TableHead className="text-right">Quantidade</TableHead>
-                    <TableHead className="text-right">Custo médio</TableHead>
+                    <TableHead
+                      className="text-right"
+                      title="Custo médio ponderado móvel, calculado pelas entradas de estoque."
+                    >
+                      Custo médio
+                    </TableHead>
                     <TableHead className="text-right">Preço venda</TableHead>
-                    <TableHead className="text-right">Valor estoque</TableHead>
+                    <TableHead
+                      className="text-right"
+                      title="Quantidade em estoque × custo médio."
+                    >
+                      Valor estoque
+                    </TableHead>
                     <TableHead>Conta</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -371,7 +456,10 @@ export default function EstoquePage() {
                     {products.data?.items.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={8} className="py-10 text-center text-slate-400">
-                          Nenhum produto cadastrado.
+                          <p className="font-medium text-slate-500">Nenhum produto cadastrado.</p>
+                          <p className="mt-1 text-xs">
+                            Cadastre um produto e registre uma compra ou entrada para formar o saldo.
+                          </p>
                         </TableCell>
                       </TableRow>
                     )}
@@ -500,7 +588,10 @@ export default function EstoquePage() {
                 placeholder="UN / KG / L"
               />
             </Field>
-            <Field label="Estoque mínimo">
+            <Field
+              label="Estoque mínimo"
+              hint="Quantidade de alerta para reposição; não altera o valor contábil."
+            >
               <Input
                 type="number"
                 min="0"
@@ -519,6 +610,35 @@ export default function EstoquePage() {
             </Field>
             {!productForm.id && (
               <>
+                <div className="mt-1 border-t border-slate-200 pt-3 sm:col-span-2">
+                  <p className="text-body-sm font-semibold text-navy-900">Saldo inicial (opcional)</p>
+                  <p className="text-xs text-slate-500">
+                    Se informar, o sistema registra uma entrada por ajuste e já calcula o custo médio.
+                  </p>
+                </div>
+                <Field label="Quantidade inicial" hint="Deixe 0 para cadastrar sem saldo.">
+                  <Input
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    value={productForm.initialQuantity}
+                    onChange={(event) =>
+                      setProductForm((prev) => ({ ...prev, initialQuantity: event.target.value }))
+                    }
+                  />
+                </Field>
+                <Field label="Custo unitário inicial" hint="Valor pago por unidade na entrada.">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={productForm.initialUnitCost}
+                    onChange={(event) =>
+                      setProductForm((prev) => ({ ...prev, initialUnitCost: event.target.value }))
+                    }
+                    placeholder="0,00"
+                  />
+                </Field>
                 <Field label="Conta de estoque" required>
                   <Select
                     value={productForm.inventoryAccountId}
