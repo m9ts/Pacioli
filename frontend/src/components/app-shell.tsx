@@ -176,6 +176,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [saveOpen, setSaveOpen] = React.useState(false);
   const [resending, setResending] = React.useState(false);
+  const [bannerDismissed, setBannerDismissed] = React.useState(false);
+  const dismissKey = user ? `pacioli:email-banner-dismissed:${user.id}` : null;
+
+  React.useEffect(() => {
+    if (!dismissKey) {
+      setBannerDismissed(false);
+      return;
+    }
+    setBannerDismissed(window.sessionStorage.getItem(dismissKey) === '1');
+  }, [dismissKey]);
+
+  function dismissBanner() {
+    setBannerDismissed(true);
+    if (dismissKey) window.sessionStorage.setItem(dismissKey, '1');
+  }
 
   async function resendVerification() {
     setResending(true);
@@ -332,7 +347,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </header>
 
-        {user && !user.isGuest && !user.emailVerified && (
+        {user && !user.isGuest && !user.emailVerified && !bannerDismissed && (
           <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-body-sm text-amber-900 lg:px-8">
             <MailWarning className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -345,6 +360,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               disabled={resending}
             >
               {resending ? 'Enviando…' : 'Reenviar e-mail'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 text-amber-900 hover:bg-amber-100"
+              onClick={dismissBanner}
+              aria-label="Fechar aviso"
+              title="Fechar aviso"
+            >
+              <X className="h-4 w-4" />
             </Button>
           </div>
         )}
