@@ -115,12 +115,13 @@ npx wrangler login                   # autoriza sua conta Cloudflare (OAuth no n
 npx wrangler r2 bucket create pacioli-web-opennext-cache   # cache incremental do OpenNext
 ```
 
-> **Importante**: o rewrite de `/api/*` é resolvido no **build**, então a URL da
-> API precisa estar definida como variável de ambiente na hora do deploy.
-> No PowerShell:
+> **Importante**: o rewrite de `/api/*` é resolvido no **build**. O
+> `next.config.ts` já usa a API de produção por padrão; a variável `API_URL`
+> serve apenas para apontar o site para outra API durante testes. No PowerShell:
 
 ```powershell
-$env:API_URL = "https://pacioli-api-bs5n.onrender.com"
+# opcional: use somente se quiser apontar para outra API
+$env:API_URL = "https://outra-api.onrender.com"
 npm run deploy      # build + publicação do Worker (pacioli-web)
 ```
 
