@@ -49,7 +49,7 @@ continuam os mesmos**. Depois disso, você pode entrar de qualquer navegador.
 
 ### Entrar em uma conta existente
 
-1. Na página inicial, clique em **Já tem conta? Entrar**, ou acesse `/entrar`.
+1. Na página inicial, clique em **Entrar na conta**, ou acesse `/entrar`.
 2. Informe o e-mail e a senha definidos ao salvar os dados.
 
 ### Criar uma conta do zero
@@ -60,8 +60,15 @@ continuam os mesmos**. Depois disso, você pode entrar de qualquer navegador.
 2. Informe **nome completo**, **e-mail** e **senha** (mínimo de 8 caracteres).
 3. **Alunos:** deixe o campo *Código de convite* em branco.
 4. **Professores:** informe o código de convite fornecido pela instituição. Sem o código,
-   o cadastro de professor não é aceito.
+   o cadastro de professor não é aceito. O recurso precisa estar habilitado no servidor
+   (variável `TEACHER_INVITE_CODE`); caso contrário, a tela informa que o registro de
+   professor está indisponível.
 5. Ao concluir, você é levado para **Minhas Empresas**.
+
+Se você já estiver usando uma sessão de visitante e informar um código de convite, o sistema
+cria uma conta de professor separada: os dados da sessão de visitante **não** são
+transferidos. Se o objetivo for manter o trabalho já feito na sessão de visitante, conclua
+antes o cadastro pelo botão **Salvar meus dados** (como aluno).
 
 ### Confirmar o e-mail
 
@@ -72,9 +79,10 @@ e-mail de boas-vindas com o botão **Confirmar e-mail**.
 2. A página de confirmação avisa quando o e-mail está validado.
 
 A confirmação **não bloqueia o uso do sistema** — você entra normalmente mesmo
-sem confirmar. Ela serve para provar que o endereço existe e liberar a
-recuperação de senha. Enquanto não confirmar, o painel mostra uma faixa discreta
-com o botão **Reenviar e-mail**.
+sem confirmar, e a recuperação de senha também funciona sem ela (o link é enviado
+ao e-mail cadastrado). Confirmar apenas valida o endereço e remove a faixa de
+aviso. Enquanto não confirmar, o painel mostra uma faixa discreta com o botão
+**Reenviar e-mail**.
 
 > Não recebeu? Confira a caixa de spam e confirme se o endereço foi digitado
 > corretamente. Você pode pedir um novo envio pelo botão da faixa no painel.
@@ -169,10 +177,19 @@ O menu lateral é organizado em cinco grupos:
 | **Operações** | Estoque, Ativos, Depreciação |
 | **Cadastros** | Plano de Contas, Clientes e Fornecedores, Minhas Empresas, Importar Planilha, Configurações |
 
-No topo da tela ficam o nome da empresa ativa, o botão **Exportar balancete** e o botão
-**Sair**. Quando o usuário é professor em uma empresa compartilhada, aparece o aviso
-**Modo leitura**. No rodapé do menu lateral, visitantes veem o botão **Salvar meus dados**,
-que transforma a sessão em conta permanente.
+No topo da tela ficam o nome da empresa ativa (com o CNPJ, quando informado), o botão
+**Exportar balancete** — que sempre baixa o Balancete em PDF — e o botão **Sair**. Quando o
+usuário é professor em uma empresa compartilhada, aparece o aviso **Modo leitura**.
+
+Logo abaixo do topo podem aparecer duas faixas de aviso:
+
+- **Abertura pendente** — a empresa atual ainda precisa do período contábil e do capital
+  social; o atalho **Concluir abertura** leva a **Minhas Empresas**;
+- **Confirme seu e-mail** — lembrete com o botão **Reenviar e-mail**; a faixa pode ser
+  fechada.
+
+No rodapé do menu lateral, visitantes veem o botão **Salvar meus dados**, que transforma a
+sessão em conta permanente.
 
 ---
 
@@ -180,13 +197,22 @@ que transforma a sessão em conta permanente.
 
 ### 4.1 Painel
 
-É a visão geral da empresa ativa. Mostra:
+É a visão geral da empresa ativa. Seis cartões resumem a situação:
 
-- totais de **Ativo**, **Passivo** e **Patrimônio Líquido**;
-- receita, despesas e resultado do exercício;
-- valor do estoque;
-- gráficos de receitas × despesas e da composição do balanço;
-- últimos lançamentos e movimentações;
+- **Ativo Total**;
+- **Patrimônio Líquido**;
+- **Receita (exercício)**;
+- **Resultado do Exercício** (destacado em verde quando positivo e em vermelho quando
+  negativo);
+- **Estoque**;
+- **Despesas totais**.
+
+Abaixo dos cartões:
+
+- gráfico de **Receitas × Despesas por mês**;
+- gráfico de **Resultado mensal**;
+- gráfico de **Composição do Balanço** (distribuição dos grupos patrimoniais);
+- lista dos **últimos lançamentos** do Livro Diário, com data, origem e número de contas;
 - atalhos para todos os módulos da disciplina.
 
 Use o Painel para conferir rapidamente se os números estão coerentes antes de fechar o
@@ -198,12 +224,14 @@ Lista todas as empresas às quais você tem acesso. Em cada cartão você vê:
 
 - nome, segmento e status (**Abertura pendente** ou **Ativa**);
 - data de abertura e capital social;
-- seu papel na empresa.
+- **Meu papel** na empresa (Aluno, Professor ou Administrador).
 
 Ações disponíveis:
 
-- **Selecionar** — passa a trabalhar com aquela empresa;
-- **Concluir abertura** — aparece apenas para empresas com abertura pendente;
+- **Selecionar** — passa a trabalhar com aquela empresa; a empresa ativa aparece como
+  **Selecionada**;
+- **Concluir abertura** — aparece apenas para empresas com abertura pendente e para quem
+  pode editá-las;
 - **Nova empresa** — inicia o cadastro de outra empresa.
 
 ### 4.3 Livro Diário
@@ -282,76 +310,147 @@ Balanço.
 ### 4.8 Estoque
 
 Controla produtos e movimentações com **custo médio ponderado móvel**, tudo contabilizado.
+A tela tem duas abas — **Produtos** e **Movimentações** — e três cartões de resumo:
+
+- **Valor total do estoque**;
+- **Produtos ativos**;
+- **Abaixo do mínimo** (quantidade de produtos com saldo igual ou inferior ao estoque
+  mínimo).
+
+Se algum produto ainda não tiver saldo, aparece uma faixa de alerta com o botão
+**Registrar entrada**, que abre uma movimentação de entrada já com o produto escolhido.
 
 **Cadastrar um produto:**
 
 1. Clique em **Novo produto**.
 2. Informe código, nome, categoria, unidade, estoque mínimo e preço de venda.
-3. Escolha a **conta de estoque** e, se desejar, as contas de **receita** e **CMV**.
-4. Salve.
+3. Em **Saldo inicial (opcional)**, informe a **quantidade inicial** e o **custo unitário
+   inicial** (deixe a quantidade em 0 para cadastrar sem saldo). O saldo inicial entra como
+   uma movimentação de ajuste, com contrapartida na conta **AJUSTE_ESTOQUE**.
+4. Escolha a **conta de estoque** (obrigatória). As contas de **receita** e **CMV** são
+   opcionais e, se ficarem em branco, usam o padrão do sistema.
+5. Salve. Com saldo inicial, o produto já nasce com custo médio e valor de estoque.
+
+Na tabela de produtos aparecem código, nome, unidade, quantidade, custo médio, preço de
+venda, valor do estoque e conta contábil. Produtos abaixo do mínimo ficam destacados.
 
 **Registrar uma movimentação:**
 
 1. Clique em **Nova movimentação**.
-2. Escolha o **tipo**: Compra, Venda, Entrada (ajuste), Saída (ajuste), Devolução de venda
-   ou Devolução de compra.
-3. Selecione o **produto**, a **data** e a **quantidade**.
-4. Informe o valor unitário ou total, conforme o tipo.
-5. Preencha forma de pagamento, documento, cliente ou fornecedor, se aplicável.
-6. Salve. O sistema gera os lançamentos contábeis e atualiza o custo médio.
+2. Escolha o **tipo**: Compra, Venda, Entrada por ajuste, Saída por ajuste, Devolução de
+   venda ou Devolução de compra.
+3. Selecione o **produto**, a **data** e a **quantidade** (aceita casas decimais).
+4. Informe o **valor unitário**: de venda nas vendas e devoluções de venda; de custo nas
+   compras e entradas. Na **Saída por ajuste** o valor não é pedido — o sistema usa o custo
+   médio atual.
+5. Escolha a **forma de pagamento** (Dinheiro/Caixa, Banco ou A prazo).
+6. Preencha **documento** e, se quiser, o **cliente** (vendas) ou **fornecedor** (compras)
+   e uma descrição.
+7. Clique em **Registrar e contabilizar**. O sistema gera os lançamentos contábeis e
+   atualiza o custo médio.
 
-**Estorno:** movimentações podem ser estornadas com motivo.
+> Os campos de cliente e fornecedor recebem o **identificador** do cadastro em
+> **Clientes e Fornecedores**, não o nome.
+
+**Estorno:** na aba **Movimentações**, use o ícone de estorno da linha e informe o motivo.
+A movimentação original fica marcada como estornada e o sistema lança a contrapartida.
 
 **Exportação:** **Excel** e **PDF**.
 
 ### 4.9 Ativos
 
-Gerencia o imobilizado da empresa.
+Gerencia o imobilizado da empresa. Quatro cartões resumem o conjunto: **Ativos** (quantidade),
+**Custo de aquisição**, **Depreciação acumulada** e **Valor líquido contábil**.
+
+A tabela mostra código, ativo (com a localização, quando informada), categoria, data de
+aquisição, custo, depreciação acumulada, valor líquido, depreciação mensal e situação
+(**Ativo**, **Transferido** ou **Baixado**).
 
 **Adquirir um ativo:**
 
-1. Clique em **Aquisição de ativo**.
-2. Informe código, nome, categoria, data e valor de aquisição.
-3. Defina a **vida útil em meses** e o **valor residual**.
-4. Escolha a forma de aquisição e o pagamento.
-5. Salve. A aquisição é contabilizada automaticamente.
+1. Clique em **Novo ativo**. O código é sugerido automaticamente, mas pode ser alterado.
+2. Informe nome, **categoria** (Móveis e Utensílios, Máquinas e Equipamentos, Veículos,
+   Equipamentos de Informática, Imóveis ou Outros Bens), data de aquisição, **quantidade**
+   (de 1 a 99) e **valor unitário**.
+3. Defina a **vida útil em meses** e o **valor residual por unidade**.
+4. Escolha a **forma de aquisição**: À vista, A prazo (fornecedores), Financiamento ou
+   Integralização de capital. Em **À vista**, escolha também o pagamento (Dinheiro/Caixa ou
+   Banco).
+5. Preencha localização, fornecedor e descrição, se quiser.
+6. Clique em **Registrar aquisição**.
 
-**Depreciar o mês:** use o botão **Depreciar mês** (ou a página **Depreciação**).
+Quando a quantidade é maior que 1, o sistema cria um ativo para cada unidade — por exemplo,
+`ATV-004-1` a `ATV-004-3` — e faz **um único lançamento contábil** pelo valor total
+(quantidade × valor unitário). O formulário mostra o valor total da aquisição antes de
+salvar.
 
-**Dar baixa:** selecione o ativo e informe a data da baixa, o valor recebido e a forma de
-recebimento. O sistema apura e contabiliza o ganho ou a perda.
+**Depreciar o mês:** use o botão **Depreciar mês** nesta página ou abra a página
+**Depreciação**. Nos dois casos, escolha ano e mês, confira a prévia e clique em
+**Contabilizar depreciação**.
+
+**Dar baixa:** use o ícone de baixa na linha do ativo. Informe a data da baixa, o valor
+recebido (0 para doação ou perda total), a forma de recebimento e, se quiser, uma descrição.
+O sistema elimina a depreciação acumulada e contabiliza o ganho ou a perda.
+
+A página **Depreciação** está sempre acessível pelo botão **Depreciação** no topo.
+
+**Exportação:** **Excel** e **PDF**.
 
 ### 4.10 Depreciação
 
-1. Escolha o **Ano** e o **Mês**.
-2. Confira a prévia: ativos elegíveis, valor de cada um e total do mês.
-3. Clique em **Contabilizar depreciação**.
-4. Acompanhe o histórico e a depreciação acumulada por ativo.
+A página mostra quatro cartões (**Ativos cadastrados**, **Custo de aquisição**,
+**Depreciação acumulada** e **Valor líquido contábil**) e dois blocos.
 
-A depreciação usa o método **linear**. Se uma depreciação for estornada, o mês pode ser
-recontabilizado.
+**Fechamento do mês:**
+
+1. Escolha o **Ano** e o **Mês**.
+2. Confira a prévia: valor do mês e saldo a depreciar de cada ativo, com a situação
+   **Elegível**, **Já contabilizado** ou **Fora da janela**.
+3. Confira o **Total do mês** e clique em **Contabilizar depreciação**.
+4. O sistema lança débito em **Despesa de Depreciação** e crédito em **Depreciação
+   Acumulada** para todos os ativos elegíveis de uma só vez.
+
+**Depreciação acumulada por ativo:** mostra, para cada bem, custo, parcela mensal,
+depreciação acumulada, valor líquido e situação. Use o botão **Gerenciar ativos** para voltar
+à página de Ativos.
+
+A depreciação usa o método **linear**. Cada mês só pode ser contabilizado uma vez por ativo.
+A interface atual não oferece estorno de depreciação; para corrigir um valor, use um
+lançamento manual de ajuste no **Livro Diário**.
+
+**Exportação:** **Excel** e **PDF**.
 
 ### 4.11 Plano de Contas
 
-Mostra a estrutura de contas da empresa.
+Mostra a estrutura de contas da empresa em árvore, com código, nome, classificação,
+natureza e tipo (sintética ou analítica).
 
-- Contas marcadas como **sistema** alimentam a escrituração automática; evite alterá-las.
-- Use **Nova conta** ou **Adicionar conta filha** para incluir contas.
-- É possível editar e excluir contas que não estejam em uso.
+- Contas marcadas como **sistema** alimentam a escrituração automática; evite excluí-las.
+- Use **Nova conta** para incluir uma conta solta ou o ícone **+** ao lado de uma conta para
+  criar uma **conta filha**.
+- Contas podem ser excluídas enquanto não estiverem em uso — o ícone de exclusão só aparece
+  quando a exclusão é permitida.
+- A versão atual **não oferece edição** de contas pela interface. Para renomear, é preciso
+  excluir e recriar a conta (só é possível quando ela ainda não está em uso).
 - Exporte o plano em **Excel** ou **PDF**.
 
 ### 4.12 Clientes e Fornecedores
 
-Cadastro usado nas movimentações de estoque e nas aquisições de ativos.
+Cadastro usado nas movimentações de estoque (compras e vendas).
 
 1. Escolha a aba **Clientes** ou **Fornecedores**.
 2. Clique em **Novo cadastro**.
-3. Informe tipo, nome, CNPJ/CPF, telefone, e-mail e endereço.
+3. Escolha o **tipo** (Cliente ou Fornecedor) e informe nome, CNPJ/CPF, telefone, e-mail e
+   endereço.
 4. Salve.
+
+A tabela mostra nome, documento, contato e endereço. Cadastros podem ser excluídos pelo
+ícone de lixeira; a versão atual não oferece edição.
 
 ### 4.13 Importar Planilha
 
-Cria a empresa e conclui a abertura a partir de um arquivo `.xlsx` ou `.csv`.
+Cria a empresa já ativa e conclui a abertura a partir de um arquivo `.xlsx` ou `.csv`. O
+período contábil é criado automaticamente no ano da data de abertura.
 
 1. Informe os dados da empresa: nome, segmento, data de abertura e capital inicial.
 2. Escolha a planilha com as colunas **Tipo · Conta · Descrição · Valor**.
@@ -365,13 +464,18 @@ contas (ex.: `1.1.1.01`).
 
 Reúne três abas:
 
-- **Dados da empresa** — razão social, nome fantasia, CNPJ, segmento, cidade e UF;
-- **Períodos** — lista os períodos contábeis e permite criar um **Novo período**;
-- **Membros** — o proprietário pode convidar outras pessoas pelo e-mail. A pessoa convidada
-  precisa já ter uma conta no site.
+- **Dados da empresa** — razão social, nome fantasia, CNPJ, segmento, cidade e UF; clique em
+  **Salvar** para gravar as alterações;
+- **Períodos** — lista os períodos contábeis (nome, início, fim, situação e quantidade de
+  lançamentos) e permite criar um **Novo período**; o encerramento acontece na **DRE**;
+- **Membros** — o proprietário pode usar **Convidar** e informar o e-mail de outra pessoa.
+  A pessoa convidada precisa **já ter uma conta** com perfil **Professor** (ou
+  Administrador); contas de aluno não podem receber acesso de consulta. Membros podem ser
+  removidos.
 
-Períodos não podem se sobrepor. Depois que um período tem lançamentos, suas datas não podem
-ser alteradas. Períodos encerrados não podem ser excluídos.
+Períodos não podem se sobrepor. As datas são definidas na criação e a interface atual não
+oferece edição nem exclusão de períodos; períodos encerrados também não são reabertos pela
+interface. Planeje o período antes de criá-lo.
 
 ---
 
@@ -380,10 +484,11 @@ ser alteradas. Períodos encerrados não podem ser excluídos.
 | Perfil | O que pode fazer |
 | --- | --- |
 | **Aluno** | Cria e gerencia as próprias empresas, lança, exporta e encerra períodos. |
-| **Professor** | Acessa as empresas compartilhadas com ele em **modo leitura**: consulta e exporta, mas não altera. |
-| **Administrador** | Acessa todas as empresas do sistema. |
+| **Professor** | Criado com código de convite; acessa as empresas compartilhadas com ele em **modo leitura**: consulta e exporta, mas não altera. |
+| **Administrador** | Perfil interno de suporte, vinculado a todas as empresas; não há cadastro por esse perfil na tela de registro. |
 
-O convite de membros é feito em **Configurações → Membros**, pelo proprietário da empresa.
+O convite de membros é feito em **Configurações → Membros**, pelo proprietário da empresa, e
+só aceita contas de **Professor** ou **Administrador**.
 
 ---
 
@@ -392,9 +497,9 @@ O convite de membros é feito em **Configurações → Membros**, pelo propriet�
 - **Partidas dobradas:** todo lançamento precisa ter débitos e créditos de mesmo valor.
 - **Lançamentos não são excluídos:** use **estorno** com motivo.
 - **Períodos não se sobrepõem:** cada data pertence a um único período.
-- **Datas de período com lançamentos não mudam:** para corrigir, reabra ou ajuste por
-  lançamento.
-- **Período encerrado não é excluído.**
+- **As datas do período são definidas na criação** e não podem ser alteradas pela interface;
+  para corrigir um lançamento, use estorno.
+- **Período encerrado não é reaberto pela interface.**
 - **Empresa em abertura pendente** não recebe lançamentos comuns até a abertura ser
   concluída.
 - **Valores em reais (R$)** e datas no formato **dd/mm/aaaa**.
@@ -429,14 +534,17 @@ levar até cerca de um minuto. Nas seguintes, a navegação fica normal.
 No **Livro Diário**, com a origem indicada (Abertura, Compra, Venda, Depreciação etc.).
 
 **Como corrijo um lançamento errado?**
-Abra o lançamento no **Livro Diário** e use **estorno**, informando o motivo. Depois, faça o
-lançamento correto.
+No **Livro Diário**, use o botão de **estorno** na linha do lançamento e informe o motivo.
+Depois, faça o lançamento correto.
 
 **Posso mudar as datas do período?**
-Somente enquanto o período não tiver lançamentos e não estiver encerrado.
+A interface atual não oferece edição de período: as datas são definidas na criação. Se você
+criou um período errado, ainda não há como corrigi-lo pela tela — planeje nome, início e fim
+antes de confirmar.
 
 **Como fecho o exercício?**
-Na **DRE**, com o período revisado, clique em **Encerrar**.
+Na **DRE**, com o período revisado, clique em **Encerrar**. Só é possível encerrar o período
+que está **Aberto**, e a interface não oferece reabertura.
 
 **Perdi o acesso à sessão de visitante. E agora?**
 Sessões de visitante duram 7 dias no mesmo navegador e não podem ser recuperadas depois de
@@ -451,8 +559,8 @@ O visitante usa o site sem cadastro, mas a sessão expira em 7 dias. A conta é 
 pode ser acessada de qualquer navegador pela tela **Entrar**.
 
 **Preciso confirmar o e-mail para usar o sistema?**
-Não. O login funciona normalmente sem a confirmação. Confirmar o e-mail libera a
-recuperação de senha e evita problemas com endereço digitado errado.
+Não. O login e a recuperação de senha funcionam sem a confirmação. Confirmar o endereço
+valida que ele existe e remove a faixa de aviso do painel.
 
 **Esqueci minha senha. Como recupero?**
 Na tela **Entrar**, clique em **Esqueci minha senha**, informe o e-mail da conta e siga o
@@ -489,3 +597,7 @@ npm run dev
 ```
 
 O site fica em `http://localhost:3000` e a API em `http://localhost:4000/api`.
+
+Para habilitar o cadastro de professores, defina `TEACHER_INVITE_CODE` no ambiente da API
+com o código de convite institucional. Sem essa variável, a rota de registro de professor
+responde com um aviso de que o recurso está indisponível.

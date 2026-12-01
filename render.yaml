@@ -28,6 +28,10 @@ services:
         value: 7d
       - key: AUTH_COOKIE_NAME
         value: sc_token
+      # Código de convite para cadastro de professores (opcional).
+      # Sem ele, o cadastro de professor fica indisponível.
+      - key: TEACHER_INVITE_CODE
+        sync: false
       # URL final do site no Cloudflare (defina depois do deploy do site)
       - key: WEB_URL
         sync: false
