@@ -40,7 +40,8 @@ export default function RegisterPage() {
       let current = user;
       if (!current && sessionLoading) current = await refresh();
       const input = { name: form.name, email: form.email, password: form.password };
-      if (current?.isGuest && !form.inviteCode) {
+      const teacherCode = form.inviteCode.trim();
+      if (current?.isGuest && !teacherCode) {
         // Converte a sessão de visitante em conta permanente, mantendo as empresas já criadas.
         try {
           await upgradeGuest(input);
@@ -53,7 +54,7 @@ export default function RegisterPage() {
       } else {
         await api.post('/auth/register', {
           ...input,
-          ...(form.inviteCode ? { inviteCode: form.inviteCode } : {}),
+          ...(teacherCode ? { role: 'PROFESSOR', teacherCode } : {}),
         });
         await refresh();
         toast.success('Conta criada! Enviamos um e-mail de confirmação.');
@@ -95,12 +96,18 @@ export default function RegisterPage() {
             <p className="text-body-sm text-slate-500">
               Alunos têm acesso imediato; professores precisam do código de convite.
             </p>
-            {user?.isGuest && (
-              <p className="mt-3 rounded-lg border border-gold-200 bg-gold-50 px-3 py-2 text-xs text-gold-900">
-                Você está usando uma sessão de visitante. Ao criar a conta agora, as empresas e os
-                lançamentos que já fez são mantidos.
-              </p>
-            )}
+            {user?.isGuest &&
+              (form.inviteCode.trim() ? (
+                <p className="mt-3 rounded-lg border border-gold-200 bg-gold-50 px-3 py-2 text-xs text-gold-900">
+                  Com código de convite, criamos uma conta de <strong>professor</strong> separada.
+                  Os dados desta sessão de visitante não são transferidos.
+                </p>
+              ) : (
+                <p className="mt-3 rounded-lg border border-gold-200 bg-gold-50 px-3 py-2 text-xs text-gold-900">
+                  Você está usando uma sessão de visitante. Ao criar a conta agora, as empresas e os
+                  lançamentos que já fez são mantidos.
+                </p>
+              ))}
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
