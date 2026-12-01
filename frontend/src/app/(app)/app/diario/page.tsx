@@ -38,6 +38,8 @@ interface DraftLine {
   credit: string;
 }
 
+const ALL_ACCOUNTS = '__all__';
+
 export default function DiarioPage() {
   const { company, user } = useAuth();
   const queryClient = useQueryClient();
@@ -195,18 +197,38 @@ export default function DiarioPage() {
       <Card>
         <CardContent className="flex flex-wrap items-end gap-3 pt-5">
           <Field label="De" className="w-40">
-            <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+            <Input
+              type="date"
+              value={from}
+              onChange={(event) => {
+                setFrom(event.target.value);
+                setPage(1);
+              }}
+            />
           </Field>
           <Field label="Até" className="w-40">
-            <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+            <Input
+              type="date"
+              value={to}
+              onChange={(event) => {
+                setTo(event.target.value);
+                setPage(1);
+              }}
+            />
           </Field>
           <Field label="Conta" className="min-w-64 flex-1">
-            <Select value={accountId} onValueChange={setAccountId}>
+            <Select
+              value={accountId || ALL_ACCOUNTS}
+              onValueChange={(value) => {
+                setAccountId(value === ALL_ACCOUNTS ? '' : value);
+                setPage(1);
+              }}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Todas as contas" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value=" ">Todas as contas</SelectItem>
+                <SelectItem value={ALL_ACCOUNTS}>Todas as contas</SelectItem>
                 {(accounts.data ?? []).map((account) => (
                   <SelectItem key={account.id} value={account.id}>
                     {account.code} — {account.name}
@@ -222,6 +244,7 @@ export default function DiarioPage() {
               setFrom('');
               setTo('');
               setAccountId('');
+              setPage(1);
             }}
           >
             Limpar
