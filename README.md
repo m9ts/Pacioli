@@ -60,9 +60,7 @@ continuam os mesmos**. Depois disso, você pode entrar de qualquer navegador.
 2. Informe **nome completo**, **e-mail** e **senha** (mínimo de 8 caracteres).
 3. **Alunos:** deixe o campo *Código de convite* em branco.
 4. **Professores:** informe o código de convite fornecido pela instituição. Sem o código,
-   o cadastro de professor não é aceito. O recurso precisa estar habilitado no servidor
-   (variável `TEACHER_INVITE_CODE`); caso contrário, a tela informa que o registro de
-   professor está indisponível.
+   o cadastro de professor não é aceito.
 5. Ao concluir, você é levado para **Minhas Empresas**.
 
 Se você já estiver usando uma sessão de visitante e informar um código de convite, o sistema
@@ -598,6 +596,3 @@ npm run dev
 
 O site fica em `http://localhost:3000` e a API em `http://localhost:4000/api`.
 
-Para habilitar o cadastro de professores, defina `TEACHER_INVITE_CODE` no ambiente da API
-com o código de convite institucional. Sem essa variável, a rota de registro de professor
-responde com um aviso de que o recurso está indisponível.
