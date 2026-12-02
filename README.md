@@ -113,6 +113,9 @@ O período contábil e o capital social são definidos no passo seguinte, chamad
    - **Segmento** — Comércio, Serviços, Indústria ou Outros.
 4. Clique em **Criar e continuar**.
 
+> Contas com perfil **Professor** também podem criar empresas próprias. O modo somente
+> leitura vale apenas para as empresas compartilhadas por outros proprietários.
+
 A empresa é criada como **Abertura pendente**. O cartão mostra **“A definir na abertura”**
 no lugar do capital, porque esses dados ainda serão informados.
 
@@ -482,7 +485,7 @@ interface. Planeje o período antes de criá-lo.
 | Perfil | O que pode fazer |
 | --- | --- |
 | **Aluno** | Cria e gerencia as próprias empresas, lança, exporta e encerra períodos. |
-| **Professor** | Criado com código de convite; acessa as empresas compartilhadas com ele em **modo leitura**: consulta e exporta, mas não altera. |
+| **Professor** | Criado com código de convite. Pode criar e administrar as próprias empresas como um aluno; nas empresas compartilhadas com ele, acessa em **modo leitura**: consulta e exporta, mas não altera. |
 | **Administrador** | Perfil interno de suporte, vinculado a todas as empresas; não há cadastro por esse perfil na tela de registro. |
 
 O convite de membros é feito em **Configurações → Membros**, pelo proprietário da empresa, e
