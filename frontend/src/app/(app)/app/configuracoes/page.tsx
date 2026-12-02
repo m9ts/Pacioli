@@ -37,7 +37,7 @@ import { EmptyCompany } from '@/components/empty-company';
 export default function ConfiguracoesPage() {
   const { company, user, refresh } = useAuth();
   const queryClient = useQueryClient();
-  const isOwner = company?.isOwner === true && user?.role !== 'PROFESSOR';
+  const isOwner = company?.isOwner === true;
 
   const [form, setForm] = React.useState({
     legalName: '',

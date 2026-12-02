@@ -177,11 +177,9 @@ export default function EmpresasPage() {
             Empresas simuladas em que você é proprietário(a) ou convidado(a).
           </p>
         </div>
-        {user?.role !== 'PROFESSOR' && (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" /> Nova empresa
-          </Button>
-        )}
+        <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" /> Nova empresa
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -249,11 +247,14 @@ export default function EmpresasPage() {
         })}
         {companies.length === 0 && (
           <Card className="md:col-span-2 xl:col-span-3">
-            <CardContent className="py-16 text-center">
+            <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
               <p className="font-semibold text-navy-900">Nenhuma empresa ainda</p>
               <p className="text-body-sm text-slate-500">
                 Crie sua primeira empresa simulada para começar a praticar.
               </p>
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" /> Criar minha primeira empresa
+              </Button>
             </CardContent>
           </Card>
         )}

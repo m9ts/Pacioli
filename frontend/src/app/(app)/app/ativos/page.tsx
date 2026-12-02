@@ -70,9 +70,9 @@ interface DepreciationRow {
 }
 
 export default function AtivosPage() {
-  const { company, user } = useAuth();
+  const { company } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR';
 
   const [acquireOpen, setAcquireOpen] = React.useState(false);
   const [depOpen, setDepOpen] = React.useState(false);

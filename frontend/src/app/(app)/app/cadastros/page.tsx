@@ -44,9 +44,9 @@ interface Partner {
 const EMPTY = { name: '', document: '', email: '', phone: '', address: '' };
 
 export default function CadastrosPage() {
-  const { company, user } = useAuth();
+  const { company } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR';
   const [open, setOpen] = React.useState(false);
   const [kind, setKind] = React.useState<'customer' | 'supplier'>('customer');
   const [form, setForm] = React.useState(EMPTY);

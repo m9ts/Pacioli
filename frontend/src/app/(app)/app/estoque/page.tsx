@@ -70,9 +70,9 @@ interface MovementForm {
 const OUT_TYPES = new Set(['VENDA', 'SAIDA', 'DEVOLUCAO_COMPRA']);
 
 export default function EstoquePage() {
-  const { company, user } = useAuth();
+  const { company } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR';
 
   const [productOpen, setProductOpen] = React.useState(false);
   const [movementOpen, setMovementOpen] = React.useState(false);

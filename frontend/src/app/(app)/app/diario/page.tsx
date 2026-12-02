@@ -41,9 +41,9 @@ interface DraftLine {
 const ALL_ACCOUNTS = '__all__';
 
 export default function DiarioPage() {
-  const { company, user } = useAuth();
+  const { company } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR';
 
   const [page, setPage] = React.useState(1);
   const [from, setFrom] = React.useState('');

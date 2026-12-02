@@ -52,9 +52,9 @@ interface FormState {
 }
 
 export default function PlanoDeContasPage() {
-  const { company, user } = useAuth();
+  const { company } = useAuth();
   const queryClient = useQueryClient();
-  const canWrite = company?.accessRole !== 'PROFESSOR' && user?.role !== 'PROFESSOR';
+  const canWrite = company?.accessRole !== 'PROFESSOR';
   const [open, setOpen] = React.useState(false);
   const [form, setForm] = React.useState<FormState>({
     code: '',
