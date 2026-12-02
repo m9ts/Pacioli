@@ -45,6 +45,35 @@ interface Table {
 const NAVY = '12304F';
 const LIGHT = 'EEF2F7';
 
+// Paleta "papel e café" usada na interface do Pacioli.
+const BROWN = '#452F1F';
+const GOLD = '#C98F3D';
+const CREAM = '#F4ECDF';
+const PAPER = '#FAF7F2';
+const INK = '#332318';
+const MUTED = '#7A6A58';
+const LINE = '#D6BD9C';
+
+const REPORT_FILE_LABELS: Record<string, string> = {
+  journal: 'Livro Diário',
+  'trial-balance': 'Balancete de Verificação',
+  'balance-sheet': 'Balanço Patrimonial',
+  dre: 'DRE',
+  ledger: 'Livro Razão',
+  stock: 'Relatório de Estoque',
+  assets: 'Relatório de Ativos',
+  accounts: 'Plano de Contas',
+};
+
+/** Remove caracteres inválidos em nomes de arquivo e limita o tamanho. */
+function safeFilePart(value: string): string {
+  return value
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+}
+
 @Injectable()
 export class ExportService {
   private printer: any;
@@ -228,25 +257,63 @@ export class ExportService {
     subtitle: string,
     tables: Table[],
   ): Promise<Buffer> {
+    const details = [
+      company.tradeName && company.tradeName !== company.legalName ? company.tradeName : null,
+      company.cnpj ? `CNPJ ${company.cnpj}` : null,
+      company.city ? `${company.city}${company.state ? `/${company.state}` : ''}` : null,
+    ]
+      .filter(Boolean)
+      .join('  ·  ');
+
     const content: any[] = [
       {
-        text: company.legalName,
-        style: 'company',
+        columns: [
+          {
+            width: 30,
+            table: {
+              widths: [26],
+              heights: [26],
+              body: [[{ text: 'P', style: 'badge', fillColor: GOLD }]],
+            },
+            layout: {
+              hLineWidth: () => 0,
+              vLineWidth: () => 0,
+              paddingLeft: () => 0,
+              paddingRight: () => 0,
+              paddingTop: () => 0,
+              paddingBottom: () => 0,
+            },
+          },
+          {
+            width: '*',
+            margin: [10, 0, 0, 0],
+            stack: [
+              { text: 'PACIOLI', style: 'brand' },
+              { text: 'SIMULADOR CONTÁBIL EDUCACIONAL', style: 'brandTag' },
+            ],
+          },
+        ],
       },
       {
-        text: `${company.tradeName}${company.cnpj ? ` — CNPJ ${company.cnpj}` : ''}${company.city ? ` — ${company.city}/${company.state ?? ''}` : ''}`,
-        style: 'companySmall',
+        canvas: [
+          { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1.2, lineColor: GOLD },
+        ],
+        margin: [0, 10, 0, 0],
       },
       { text: title, style: 'title' },
+      { text: company.legalName, style: 'company' },
     ];
+    if (details) content.push({ text: details, style: 'companySmall' });
     if (subtitle) content.push({ text: subtitle, style: 'subtitle' });
     content.push({
-      text: `Gerado em ${formatDateTimeBR(new Date())} — Simulador educacional Pacioli`,
+      text: `Documento gerado em ${formatDateTimeBR(new Date())}`,
       style: 'meta',
     });
 
     for (const table of tables) {
-      if (table.title) content.push({ text: table.title, style: 'section', margin: [0, 12, 0, 4] });
+      if (table.title && table.title !== title) {
+        content.push({ text: table.title, style: 'section', margin: [0, 14, 0, 5] });
+      }
 
       const widths = this.resolvePdfWidths(table.columns);
 
@@ -259,6 +326,7 @@ export class ExportService {
               text: column.header,
               style: 'th',
               alignment: column.align ?? 'left',
+              fillColor: BROWN,
             })),
             ...table.rows.map((row) =>
               row.map((value, index) => ({
@@ -270,14 +338,16 @@ export class ExportService {
           ],
         },
         layout: {
-          hLineWidth: () => 0.5,
-          vLineWidth: () => 0.5,
-          hLineColor: () => 'CCCCCC',
-          vLineColor: () => 'CCCCCC',
-          paddingLeft: () => 4,
-          paddingRight: () => 4,
-          paddingTop: () => 3,
-          paddingBottom: () => 3,
+          hLineWidth: (rowIndex: number, node: any) =>
+            rowIndex === 0 ? 0.9 : rowIndex === node.table.body.length ? 0.6 : 0.35,
+          vLineWidth: () => 0,
+          hLineColor: (rowIndex: number) => (rowIndex === 0 ? BROWN : LINE),
+          paddingLeft: () => 5,
+          paddingRight: () => 5,
+          paddingTop: () => 4,
+          paddingBottom: () => 4,
+          fillColor: (rowIndex: number) =>
+            rowIndex === 0 ? BROWN : rowIndex % 2 === 0 ? '#FBF7F0' : null,
         },
       });
 
@@ -290,11 +360,21 @@ export class ExportService {
                 text: typeof value === 'number' ? brl(value) : value ?? '',
                 alignment: table.columns[index].align ?? 'left',
                 style: 'tfooter',
+                fillColor: CREAM,
               })),
             ],
           },
-          layout: 'noBorders',
-          margin: [0, 2, 0, 12],
+          layout: {
+            hLineWidth: (rowIndex: number) => (rowIndex === 0 ? 0.9 : 0),
+            vLineWidth: () => 0,
+            hLineColor: () => GOLD,
+            fillColor: () => CREAM,
+            paddingLeft: () => 5,
+            paddingRight: () => 5,
+            paddingTop: () => 4,
+            paddingBottom: () => 4,
+          },
+          margin: [0, 0, 0, 14],
         });
       }
     }
@@ -302,23 +382,73 @@ export class ExportService {
     const document = this.printer.createPdfKitDocument(
       {
         content,
-        defaultStyle: { font: 'Roboto', fontSize: 9 },
-        styles: {
-          company: { fontSize: 13, bold: true, color: NAVY },
-          companySmall: { fontSize: 9, color: '555555' },
-          title: { fontSize: 14, bold: true, margin: [0, 10, 0, 2] },
-          subtitle: { fontSize: 10, color: '555555' },
-          meta: { fontSize: 8, color: '777777', margin: [0, 2, 0, 10] },
-          section: { fontSize: 11, bold: true, color: NAVY },
-          th: { bold: true, color: 'FFFFFF', fillColor: NAVY, fontSize: 8.5 },
-          td: { fontSize: 8.5 },
-          tfooter: { bold: true, fillColor: LIGHT, fontSize: 9 },
+        pageMargins: [40, 42, 40, 52],
+        defaultStyle: { font: 'Roboto', fontSize: 9, color: INK },
+        info: {
+          title: `${title} — ${company.legalName}`,
+          author: 'Pacioli',
+          subject: subtitle || title,
+          creator: 'Pacioli — Simulador contábil educacional',
+          producer: 'Pacioli',
         },
+        styles: {
+          badge: {
+            fontSize: 17,
+            bold: true,
+            color: PAPER,
+            alignment: 'center',
+            margin: [0, 3, 0, 0],
+          },
+          brand: { fontSize: 13, bold: true, color: BROWN, characterSpacing: 1.4 },
+          brandTag: {
+            fontSize: 6.8,
+            color: GOLD,
+            characterSpacing: 0.9,
+            margin: [0, 1, 0, 0],
+          },
+          title: { fontSize: 17, bold: true, color: BROWN, margin: [0, 16, 0, 2] },
+          company: { fontSize: 10, bold: true, color: BROWN },
+          companySmall: { fontSize: 8.5, color: MUTED, margin: [0, 1, 0, 0] },
+          subtitle: { fontSize: 9, color: INK, margin: [0, 6, 0, 0] },
+          meta: { fontSize: 7.5, color: MUTED, margin: [0, 3, 0, 6] },
+          section: { fontSize: 10, bold: true, color: BROWN, characterSpacing: 0.6 },
+          th: { bold: true, color: PAPER, fontSize: 8 },
+          td: { fontSize: 8.5, color: INK },
+          tfooter: { bold: true, color: BROWN, fontSize: 8.5 },
+          brandSmall: { fontSize: 8, bold: true, color: GOLD, characterSpacing: 1.2 },
+          headerRight: { fontSize: 8, color: MUTED },
+        },
+        header: (currentPage: number) =>
+          currentPage === 1
+            ? { text: '' }
+            : {
+                margin: [40, 20, 40, 0],
+                columns: [
+                  { text: 'PACIOLI', style: 'brandSmall' },
+                  { text: title, alignment: 'right', style: 'headerRight' },
+                ],
+              },
         footer: (currentPage: number, pageCount: number) => ({
-          text: `Página ${currentPage} de ${pageCount}`,
-          alignment: 'center',
-          fontSize: 8,
-          color: '999999',
+          margin: [40, 6, 40, 0],
+          stack: [
+            {
+              canvas: [
+                { type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: LINE },
+              ],
+            },
+            {
+              margin: [0, 5, 0, 0],
+              columns: [
+                { text: 'Pacioli · Simulador contábil educacional', fontSize: 7.5, color: MUTED },
+                {
+                  text: `Página ${currentPage} de ${pageCount}`,
+                  alignment: 'right',
+                  fontSize: 7.5,
+                  color: MUTED,
+                },
+              ],
+            },
+          ],
         }),
       },
       {} as any,
@@ -376,7 +506,7 @@ export class ExportService {
     for (const entry of [...items].reverse()) {
       for (const line of entry.lines) {
         rows.push([
-          entry.number,
+          String(entry.number),
           formatIsoDateBR(entry.date.toISOString()),
           entry.history,
           `${line.account.code} — ${line.account.name}`,
@@ -563,7 +693,7 @@ export class ExportService {
         ],
         rows: report.lines.map((line) => [
           formatIsoDateBR(line.date),
-          line.entryNumber,
+          String(line.entryNumber),
           line.history,
           line.debit,
           line.credit,
@@ -723,9 +853,13 @@ export class ExportService {
       ? await this.buildWorkbook(company, title, subtitle, tables)
       : await this.buildPdf(company, title, subtitle, tables);
 
+    const reportLabel = REPORT_FILE_LABELS[report] ?? 'Relatório';
+    const companyLabel = safeFilePart(company.tradeName || company.legalName) || 'Empresa';
+    const fileDate = formatDateTimeBR(new Date()).replace(/\//g, '-');
+
     return {
       buffer,
-      filename: `${report}-${format === 'xlsx' ? 'excel' : 'pdf'}-${new Date().toISOString().slice(0, 10)}.${format}`,
+      filename: `${reportLabel} - ${companyLabel} - ${fileDate}.${format}`,
       contentType:
         format === 'xlsx'
           ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/auth-provider';
-import { PacioliPortrait } from '@/components/pacioli-portrait';
+import { PacioliSeal } from '@/components/pacioli-seal';
 import { downloadFile, api } from '@/lib/api';
 import { ROLE_LABELS, STATUS_LABELS } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -225,7 +225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <div className="flex h-full w-64 flex-col bg-navy-900">
       <div className="flex items-center gap-3 px-4 py-4">
-        <PacioliPortrait className="h-10 w-9 shrink-0 text-white" />
+        <PacioliSeal className="h-10 w-10" />
         <div>
           <p className="font-display text-lg leading-none text-white">Pacioli</p>
           <p className="text-xs text-navy-300">Simulador contábil</p>

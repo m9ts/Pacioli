@@ -56,14 +56,31 @@ export function downloadUrl(path: string, params: Record<string, string | undefi
   return `/api${path}${query ? `?${query}` : ''}`;
 }
 
+/** Lê o nome do arquivo do cabeçalho Content-Disposition, priorizando filename*. */
+function parseFilename(disposition?: string): string | undefined {
+  if (!disposition) return undefined;
+
+  const utf8 = disposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+  if (utf8?.[1]) {
+    const raw = utf8[1].trim().replace(/^"|"$/g, '');
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  }
+
+  const plain = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+  return plain?.[1]?.trim();
+}
+
 export async function downloadFile(path: string, params: Record<string, string | undefined>, fallbackName: string) {
   const response = await api.get(path, {
     params,
     responseType: 'blob',
   });
   const disposition = response.headers['content-disposition'] as string | undefined;
-  const match = disposition?.match(/filename="?([^";]+)"?/);
-  const filename = match?.[1] ?? fallbackName;
+  const filename = parseFilename(disposition) ?? fallbackName;
   const url = URL.createObjectURL(response.data);
   const link = document.createElement('a');
   link.href = url;

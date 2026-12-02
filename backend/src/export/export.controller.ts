@@ -31,9 +31,18 @@ export class ExportController {
     );
 
     res.setHeader('Content-Type', file.contentType);
+    const asciiName =
+      file.filename
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\x20-\x7E]/g, '') || 'relatorio';
+    const encodedName = encodeURIComponent(file.filename).replace(
+      /['()*]/g,
+      (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${file.filename}"`,
+      `attachment; filename="${asciiName}"; filename*=UTF-8''${encodedName}`,
     );
     res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     res.end(file.buffer);
