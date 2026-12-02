@@ -311,7 +311,7 @@ export class ExportService {
     });
 
     for (const table of tables) {
-      if (table.title && table.title !== title) {
+      if (table.title && table.title !== title && !title.includes(table.title)) {
         content.push({ text: table.title, style: 'section', margin: [0, 14, 0, 5] });
       }
 
@@ -523,11 +523,11 @@ export class ExportService {
         columns: [
           { header: 'Nº', width: '36', align: 'center' },
           { header: 'Data', width: '56' },
-          { header: 'Histórico', width: '3.2' },
-          { header: 'Conta', width: '3' },
-          { header: 'Débito', width: '1.1', align: 'right' },
-          { header: 'Crédito', width: '1.1', align: 'right' },
-          { header: 'Origem', width: '1.3' },
+          { header: 'Histórico', width: '110' },
+          { header: 'Conta', width: '105' },
+          { header: 'Débito', width: '46', align: 'right' },
+          { header: 'Crédito', width: '46', align: 'right' },
+          { header: 'Origem', width: '46' },
         ],
         rows,
         footer: ['TOTAL', null, null, null, sumDebit, sumCredit, null],
@@ -541,14 +541,14 @@ export class ExportService {
       {
         title: 'Balancete de Verificação',
         columns: [
-          { header: 'Código', width: '60' },
-          { header: 'Conta', width: '3' },
-          { header: 'Saldo anterior D', width: '1', align: 'right' },
-          { header: 'Saldo anterior C', width: '1', align: 'right' },
-          { header: 'Movimento D', width: '1', align: 'right' },
-          { header: 'Movimento C', width: '1', align: 'right' },
-          { header: 'Saldo final D', width: '1', align: 'right' },
-          { header: 'Saldo final C', width: '1', align: 'right' },
+          { header: 'Código', width: '46' },
+          { header: 'Conta', width: '107' },
+          { header: 'Saldo ant. D', width: '47', align: 'right' },
+          { header: 'Saldo ant. C', width: '47', align: 'right' },
+          { header: 'Mov. D', width: '47', align: 'right' },
+          { header: 'Mov. C', width: '47', align: 'right' },
+          { header: 'Saldo fin. D', width: '47', align: 'right' },
+          { header: 'Saldo fin. C', width: '47', align: 'right' },
         ],
         rows: report.rows.map((row) => [
           row.code,
@@ -745,14 +745,14 @@ export class ExportService {
       {
         title: 'Relatório de Ativos',
         columns: [
-          { header: 'Código', width: '55' },
-          { header: 'Ativo', width: '2.5' },
-          { header: 'Categoria', width: '1.4' },
-          { header: 'Aquisição', width: '55' },
-          { header: 'Custo', width: '1', align: 'right' },
-          { header: 'Depreciação', width: '1', align: 'right' },
-          { header: 'Valor líquido', width: '1', align: 'right' },
-          { header: 'Situação', width: '55' },
+          { header: 'Código', width: '44' },
+          { header: 'Ativo', width: '88' },
+          { header: 'Categoria', width: '72' },
+          { header: 'Aquisição', width: '46' },
+          { header: 'Custo', width: '42', align: 'right' },
+          { header: 'Depreciação', width: '50', align: 'right' },
+          { header: 'Valor líquido', width: '52', align: 'right' },
+          { header: 'Situação', width: '41' },
         ],
         rows: data.rows.map((row) => [
           row.code,
