@@ -251,6 +251,10 @@ Ações disponíveis:
 
 **Filtros:** data inicial (**De**), data final (**Até**) e conta contábil.
 
+Na tela, os lançamentos aparecem do **mais recente para o mais antigo**, pela ordem de
+registro (número). Assim, um lançamento recém-criado fica no topo mesmo quando a data
+informada é retroativa. Nas exportações, o Diário sai em ordem cronológica crescente.
+
 **Exportação:** botões **Excel** e **PDF**.
 
 **Estorno:** lançamentos não podem ser excluídos. Para corrigir, use a ação de **estorno**

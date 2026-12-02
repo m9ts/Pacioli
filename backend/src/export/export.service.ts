@@ -348,16 +348,32 @@ export class ExportService {
   // Conteúdos por relatório
   // ──────────────────────────────────────────────
   private async journalTables(companyId: string, filters: ExportFilters): Promise<Table[]> {
-    const data = await this.journal.list(companyId, {
-      from: filters.from,
-      to: filters.to,
-      accountId: filters.accountId,
-      page: 1,
-      pageSize: 200,
-    } as any);
+    // A listagem da tela vem do lançamento mais recente para o mais antigo.
+    // No PDF/Excel o Diário sai em ordem crescente de número, então buscamos
+    // todas as páginas e invertemos o resultado.
+    type JournalItem = Awaited<ReturnType<JournalService['list']>>['items'][number];
+    const items: JournalItem[] = [];
+    let page = 1;
+    let totalPages = 1;
+    let sumDebit = 0;
+    let sumCredit = 0;
+    do {
+      const data = await this.journal.list(companyId, {
+        from: filters.from,
+        to: filters.to,
+        accountId: filters.accountId,
+        page,
+        pageSize: 200,
+      } as any);
+      items.push(...data.items);
+      totalPages = data.totalPages;
+      sumDebit = data.sumDebit;
+      sumCredit = data.sumCredit;
+      page += 1;
+    } while (page <= totalPages);
 
     const rows: (string | number | null)[][] = [];
-    for (const entry of data.items) {
+    for (const entry of [...items].reverse()) {
       for (const line of entry.lines) {
         rows.push([
           entry.number,
@@ -384,7 +400,7 @@ export class ExportService {
           { header: 'Origem', width: '1.3' },
         ],
         rows,
-        footer: ['TOTAL', null, null, null, data.sumDebit, data.sumCredit, null],
+        footer: ['TOTAL', null, null, null, sumDebit, sumCredit, null],
       },
     ];
   }

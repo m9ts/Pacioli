@@ -161,7 +161,7 @@ export class ProductsService {
         revenueAccount: { select: { id: true, code: true, name: true } },
         cmvAccount: { select: { id: true, code: true, name: true } },
         movements: {
-          orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           take: 50,
           include: {
             customer: { select: { name: true } },

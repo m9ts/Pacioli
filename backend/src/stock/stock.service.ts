@@ -476,7 +476,9 @@ export class StockService {
           entry: { select: { id: true, number: true } },
           reversalOf: { select: { id: true, type: true } },
         },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        // Ordem de registro: a movimentação recém-criada aparece primeiro,
+        // mesmo quando a data da operação é retroativa.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

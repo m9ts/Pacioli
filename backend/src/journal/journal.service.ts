@@ -291,7 +291,9 @@ export class JournalService {
           reversedBy: { select: { id: true, number: true } },
           reversalOf: { select: { id: true, number: true } },
         },
-        orderBy: [{ date: 'desc' }, { number: 'desc' }],
+        // Ordem de registro (nº decrescente): o lançamento recém-criado aparece
+        // primeiro, mesmo quando a data contábil é retroativa.
+        orderBy: [{ number: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

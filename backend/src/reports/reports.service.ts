@@ -478,7 +478,7 @@ export class ReportsService {
       products.filter((p) => dec(p.quantity).lessThanOrEqualTo(dec(p.minimumStock))).length,
       this.prisma.journalEntry.findMany({
         where: { companyId },
-        orderBy: [{ date: 'desc' }, { number: 'desc' }],
+        orderBy: [{ number: 'desc' }],
         take: 8,
         include: {
           lines: { include: { account: { select: { code: true, name: true } } }, take: 2 },
@@ -487,7 +487,7 @@ export class ReportsService {
       }),
       this.prisma.stockMovement.findMany({
         where: { companyId },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 6,
         include: { product: { select: { name: true, unit: true } } },
       }),

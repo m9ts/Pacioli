@@ -559,13 +559,13 @@ export class CompaniesService {
     const [entries, movements] = await Promise.all([
       this.prisma.journalEntry.findMany({
         where: { companyId },
-        orderBy: [{ date: 'desc' }, { number: 'desc' }],
+        orderBy: [{ number: 'desc' }],
         take: limit,
         include: { createdBy: { select: { name: true } } },
       }),
       this.prisma.stockMovement.findMany({
         where: { companyId },
-        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: limit,
         include: { product: { select: { name: true, unit: true } } },
       }),
