@@ -16,6 +16,7 @@ import { JournalService, PostingLine } from '../journal/journal.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/decorators';
 import { dec, formatQuantity, money, quantity as q3, unitCost as uc4 } from '../common/utils/decimal';
+import { paymentTermLines, validatePaymentTerm } from '../common/utils/payment-term';
 import { startOfDay } from '../common/utils/date';
 import { CreateStockMovementDto, ListMovementsDto, ReverseStockDto } from './dto/stock.dto';
 
@@ -94,6 +95,11 @@ export class StockService {
     const isIn = IN_TYPES.includes(type as (typeof IN_TYPES)[number]);
     const isOut = OUT_TYPES.includes(type as (typeof OUT_TYPES)[number]);
 
+    const usesPayment = type !== StockMovementType.ENTRADA && type !== StockMovementType.SAIDA;
+    if (!usesPayment && dto.paymentMethod === PaymentMethod.A_PRAZO) {
+      throw new BadRequestException('Ajustes de estoque não possuem pagamento a prazo.');
+    }
+    const paymentTermMonths = validatePaymentTerm(dto.paymentMethod === PaymentMethod.A_PRAZO, dto.paymentTermMonths);
     const qty = q3(dto.quantity);
     if (qty.lessThanOrEqualTo(0)) {
       throw new BadRequestException('A quantidade deve ser maior que zero.');
@@ -173,7 +179,7 @@ export class StockService {
           }
         } else {
           newQty = currentQty.minus(qty);
-          if (newQty.lessThan(0) && !company.allowNegativeStock) {
+          if (newQty.lessThan(0)) {
             throw new BadRequestException(
               `Estoque insuficiente para "${product.name}": disponível ${formatQuantity(currentQty)} ${product.unit}, solicitado ${formatQuantity(qty)} ${product.unit}.`,
             );
@@ -196,6 +202,7 @@ export class StockService {
             totalValue,
             balanceAfter: newQty,
             paymentMethod: dto.paymentMethod,
+            paymentTermMonths,
             documentNumber: dto.documentNumber,
             description: dto.description,
             customerId: dto.customerId,
@@ -218,6 +225,7 @@ export class StockService {
           totalValue,
           cogsValue: money(currentAvg.times(qty)),
           paymentMethod: dto.paymentMethod,
+          paymentTermMonths,
           documentNumber: dto.documentNumber,
         });
 
@@ -281,12 +289,20 @@ export class StockService {
       totalValue: Prisma.Decimal;
       cogsValue: Prisma.Decimal;
       paymentMethod: PaymentMethod;
+      paymentTermMonths?: number;
       documentNumber?: string;
     },
   ): Promise<string> {
     const { product, type } = params;
     const paymentRef = this.paymentRef(type, params.paymentMethod);
 
+    const paymentLines = async (side: 'debit' | 'credit', description: string): Promise<PostingLine[]> => {
+      if (params.paymentTermMonths !== undefined && paymentRef) {
+        return paymentTermLines(tx, params.companyId, params.totalValue, params.paymentTermMonths,
+          paymentRef, `${paymentRef}_LP`, side, description);
+      }
+      return [{ accountRef: paymentRef ?? undefined, [side]: params.totalValue, description }];
+    };
     const revenueAccountId = product.revenueAccountId;
     const cmvAccountId = product.cmvAccountId;
 
@@ -310,7 +326,9 @@ export class StockService {
           createdById: params.user.id,
           lines: lines([
             { accountId: params.inventoryAccountId, debit: params.totalValue, description: 'Entrada de mercadorias' },
-            { accountRef: counterpartRef ?? undefined, credit: params.totalValue, description: 'Contrapartida da entrada' },
+            ...(type === StockMovementType.COMPRA
+              ? await paymentLines('credit', 'Contrapartida da compra')
+              : [{ accountRef: counterpartRef ?? undefined, credit: params.totalValue, description: 'Contrapartida da entrada' }]),
           ]),
         });
         firstEntryId = entry.id;
@@ -325,7 +343,7 @@ export class StockService {
           sourceId: params.sourceId,
           createdById: params.user.id,
           lines: [
-            { accountRef: paymentRef ?? undefined, debit: params.totalValue, description: 'Recebimento da venda' },
+            ...await paymentLines('debit', 'Recebimento da venda'),
             {
               ...(revenueAccountId ? { accountId: revenueAccountId } : { accountRef: 'RECEITA_VENDAS' }),
               credit: params.totalValue,
@@ -381,7 +399,7 @@ export class StockService {
           createdById: params.user.id,
           lines: [
             { accountRef: 'DEDUCAO_DEVOLUCOES', debit: params.totalValue, description: 'Devolução de vendas' },
-            { accountRef: paymentRef ?? undefined, credit: params.totalValue, description: 'Devolução do valor ao cliente' },
+            ...await paymentLines('credit', 'Devolução do valor ao cliente'),
           ],
         });
         firstEntryId = entry.id;
@@ -416,7 +434,7 @@ export class StockService {
           sourceId: params.sourceId,
           createdById: params.user.id,
           lines: [
-            { accountRef: paymentRef ?? undefined, debit: params.totalValue, description: 'Devolução ao fornecedor' },
+            ...await paymentLines('debit', 'Devolução ao fornecedor'),
             { accountId: params.inventoryAccountId, credit: params.totalValue, description: 'Saída de estoque por devolução' },
           ],
         });
@@ -515,7 +533,7 @@ export class StockService {
         let newQty: Prisma.Decimal;
         if (isIn) {
           newQty = currentQty.minus(qty);
-          if (newQty.lessThan(0) && !company.allowNegativeStock) {
+          if (newQty.lessThan(0)) {
             throw new BadRequestException(
               `Não é possível estornar: o estoque atual de "${movement.product.name}" (${formatQuantity(currentQty)}) é menor que a quantidade da movimentação (${formatQuantity(qty)}).`,
             );
@@ -571,6 +589,7 @@ export class StockService {
             totalValue: movement.totalValue,
             balanceAfter: newQty,
             paymentMethod: movement.paymentMethod,
+            paymentTermMonths: movement.paymentTermMonths,
             documentNumber: movement.documentNumber,
             description: `Estorno de ${TYPE_LABELS[movement.type]} — ${dto.reason}`.slice(0, 300),
             reversalOfId: movement.id,

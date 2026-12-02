@@ -243,6 +243,14 @@ export class CreateStockMovementDto {
   @IsEnum(PaymentMethod)
   paymentMethod: PaymentMethod;
 
+  @ApiPropertyOptional({ example: 15, description: 'Número de parcelas mensais iguais (sem juros). Obrigatório a prazo.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Informe um prazo em meses inteiros.' })
+  @Min(1, { message: 'O prazo deve ser de pelo menos 1 mês.' })
+  @Max(600, { message: 'O prazo máximo é de 600 meses.' })
+  paymentTermMonths?: number;
+
   @ApiPropertyOptional({ example: 'NF-1001' })
   @IsOptional()
   @IsString()

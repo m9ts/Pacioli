@@ -107,6 +107,7 @@ export interface StockMovement {
   totalValue: string | number;
   balanceAfter: string | number;
   paymentMethod: string;
+  paymentTermMonths?: number | null;
   documentNumber?: string | null;
   description?: string | null;
   product: { id: string; code: string; name: string; unit: string };
@@ -124,6 +125,7 @@ export interface Asset {
   categoryLabel?: string;
   acquisitionDate: string;
   acquisitionValue: string | number;
+  paymentTermMonths?: number | null;
   usefulLifeMonths: number;
   residualValue: string | number;
   accumulatedDepreciation: string | number;

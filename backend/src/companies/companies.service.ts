@@ -18,6 +18,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { JournalService } from '../journal/journal.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../common/decorators';
+import { isValidCnpj, isValidCpf, normalizeDocument } from '../common/utils/document';
 import { dec, money } from '../common/utils/decimal';
 import { endOfDay, startOfDay, toISODate } from '../common/utils/date';
 import {
@@ -59,7 +60,23 @@ export class CompaniesService {
     };
   }
 
+  private validateDocuments(dto: CreateCompanyDto | UpdateCompanyDto) {
+    if (dto.cnpj != null) {
+      if (typeof dto.cnpj !== 'string' || (dto.cnpj.trim() && !isValidCnpj(dto.cnpj))) {
+        throw new BadRequestException('CNPJ inválido. Confira os dígitos verificadores.');
+      }
+      dto.cnpj = normalizeDocument(dto.cnpj);
+    }
+    if (dto.responsibleCpf != null) {
+      if (typeof dto.responsibleCpf !== 'string' || (dto.responsibleCpf.trim() && !isValidCpf(dto.responsibleCpf))) {
+        throw new BadRequestException('CPF do responsável inválido. Confira os dígitos verificadores.');
+      }
+      dto.responsibleCpf = normalizeDocument(dto.responsibleCpf);
+    }
+  }
+
   async create(user: AuthUser, dto: CreateCompanyDto) {
+    this.validateDocuments(dto);
     if (dto.cnpj) {
       const existing = await this.prisma.company.findFirst({ where: { cnpj: dto.cnpj } });
       if (existing) {
@@ -189,6 +206,7 @@ export class CompaniesService {
   async update(user: AuthUser, id: string, dto: UpdateCompanyDto) {
     const { canWrite } = await this.resolveAccess(user, id);
     if (!canWrite) throw new ForbiddenException('Perfil sem permissão para editar a empresa.');
+    this.validateDocuments(dto);
 
     if (dto.cnpj) {
       const existing = await this.prisma.company.findFirst({

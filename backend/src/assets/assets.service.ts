@@ -19,6 +19,7 @@ import { DepreciationService } from './depreciation.service';
 import { AuditService } from '../audit/audit.service';
 import type { PostingLine } from '../journal/journal.service';
 import { AuthUser } from '../common/decorators';
+import { paymentTermLines, validatePaymentTerm } from '../common/utils/payment-term';
 import { dec, money } from '../common/utils/decimal';
 import { startOfDay } from '../common/utils/date';
 import { ASSET_CATEGORY_ACCOUNT } from '../accounts/default-chart';
@@ -112,6 +113,10 @@ export class AssetsService {
     }
 
     const paymentMethod = dto.paymentMethod ?? PaymentMethod.DINHEIRO;
+    const paymentTermMonths = validatePaymentTerm(
+      dto.acquisitionMethod === AcquisitionMethod.A_PRAZO || dto.acquisitionMethod === AcquisitionMethod.FINANCIAMENTO,
+      dto.paymentTermMonths,
+    );
     const totalValue = money(value.times(quantity));
     const name = dto.name.trim();
 
@@ -163,6 +168,7 @@ export class AssetsService {
                 depreciationAccountId: depreciationAccount.id,
                 depreciationExpenseAccountId: expenseAccount.id,
                 acquisitionMethod: dto.acquisitionMethod,
+                paymentTermMonths,
                 usefulLifeMonths: dto.usefulLifeMonths,
                 residualValue: residual,
                 depreciationMethod: DepreciationMethod.LINEAR,
@@ -206,11 +212,12 @@ export class AssetsService {
                   ? `${CATEGORY_LABELS[dto.category]} — ${name}`
                   : `${quantity} × ${CATEGORY_LABELS[dto.category]} — ${name}`,
             },
-            {
-              accountRef: creditRef,
-              credit: totalValue,
-              description: 'Contrapartida da aquisição',
-            },
+            ...(paymentTermMonths !== undefined
+              ? await paymentTermLines(tx, companyId, totalValue, paymentTermMonths,
+                  dto.acquisitionMethod === AcquisitionMethod.FINANCIAMENTO ? 'EMPRESTIMOS_CP' : 'FORNECEDORES',
+                  dto.acquisitionMethod === AcquisitionMethod.FINANCIAMENTO ? 'EMPRESTIMOS_LP' : 'FORNECEDORES_LP',
+                  'credit', 'Contrapartida da aquisição')
+              : [{ accountRef: creditRef, credit: totalValue, description: 'Contrapartida da aquisição' }]),
           ],
         });
 
@@ -292,6 +299,7 @@ export class AssetsService {
         acquisitionDate: asset.acquisitionDate,
         acquisitionValue: Number(cost.toFixed(2)),
         usefulLifeMonths: asset.usefulLifeMonths,
+        paymentTermMonths: asset.paymentTermMonths,
         residualValue: Number(dec(asset.residualValue).toFixed(2)),
         accumulatedDepreciation: Number(accumulated.toFixed(2)),
         bookValue: Number(book.toFixed(2)),

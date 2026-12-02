@@ -1,4 +1,4 @@
-import { Type, Transform } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -9,7 +9,6 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -18,7 +17,6 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CompanySegment } from '@prisma/client';
 
-const digits = ({ value }: any) => (value ? String(value).replace(/\D/g, '') : value);
 
 export class CreateCompanyDto {
   @ApiProperty({ example: 'Padaria Pão Dourado Ltda.' })
@@ -35,8 +33,8 @@ export class CreateCompanyDto {
 
   @ApiPropertyOptional({ example: '12345678000199' })
   @IsOptional()
-  @Transform(digits)
-  @Matches(/^\d{14}$/, { message: 'O CNPJ deve conter 14 dígitos (ou deixe em branco).' })
+  @IsString()
+  @MaxLength(18)
   cnpj?: string;
 
   @ApiPropertyOptional()
@@ -154,8 +152,8 @@ export class UpdateCompanyDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @Transform(digits)
-  @Matches(/^\d{14}$/, { message: 'O CNPJ deve conter 14 dígitos.' })
+  @IsString()
+  @MaxLength(18)
   cnpj?: string;
 
   @ApiPropertyOptional()

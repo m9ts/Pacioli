@@ -68,6 +68,9 @@ export const DEFAULT_CHART: DefaultAccount[] = [
   { code: '1.2.2', name: '(-) DEPRECIAÇÃO ACUMULADA', classification: A, nature: Cred, type: S, parentCode: '1.2', statementGroup: ANC },
   { code: '1.2.2.01', name: 'Depreciação Acumulada de Imobilizado', classification: A, nature: Cred, type: An, parentCode: '1.2.2', statementGroup: ANC, referenceCode: 'DEPRECIACAO_ACUMULADA' },
 
+  { code: '1.2.3', name: 'REALIZÁVEL A LONGO PRAZO', classification: A, nature: Dev, type: S, parentCode: '1.2', statementGroup: ANC },
+  { code: '1.2.3.01', name: 'Clientes — Longo Prazo', classification: A, nature: Dev, type: An, parentCode: '1.2.3', statementGroup: ANC, referenceCode: 'CLIENTES_LP' },
+
   // ── PASSIVO ──────────────────────────────────────────────
   { code: '2', name: 'PASSIVO', classification: P, nature: Cred, type: S },
   { code: '2.1', name: 'PASSIVO CIRCULANTE', classification: P, nature: Cred, type: S, parentCode: '2', statementGroup: PC },
@@ -81,6 +84,9 @@ export const DEFAULT_CHART: DefaultAccount[] = [
   { code: '2.2', name: 'PASSIVO NÃO CIRCULANTE', classification: P, nature: Cred, type: S, parentCode: '2', statementGroup: PNC },
   { code: '2.2.1', name: 'EMPRÉSTIMOS E FINANCIAMENTOS', classification: P, nature: Cred, type: S, parentCode: '2.2', statementGroup: PNC },
   { code: '2.2.1.01', name: 'Empréstimos e Financiamentos — Longo Prazo', classification: P, nature: Cred, type: An, parentCode: '2.2.1', statementGroup: PNC, referenceCode: 'EMPRESTIMOS_LP' },
+
+  { code: '2.2.2', name: 'FORNECEDORES A LONGO PRAZO', classification: P, nature: Cred, type: S, parentCode: '2.2', statementGroup: PNC },
+  { code: '2.2.2.01', name: 'Fornecedores — Longo Prazo', classification: P, nature: Cred, type: An, parentCode: '2.2.2', statementGroup: PNC, referenceCode: 'FORNECEDORES_LP' },
 
   // ── PATRIMÔNIO LÍQUIDO ───────────────────────────────────
   { code: '3', name: 'PATRIMÔNIO LÍQUIDO', classification: PL, nature: Cred, type: S },

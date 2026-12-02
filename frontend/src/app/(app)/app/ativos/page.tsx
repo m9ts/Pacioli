@@ -53,6 +53,7 @@ interface AssetForm {
   residualValue: string;
   acquisitionMethod: string;
   paymentMethod: string;
+  paymentTermMonths: string;
   location: string;
   supplierName: string;
   description: string;
@@ -89,6 +90,7 @@ export default function AtivosPage() {
     residualValue: '0',
     acquisitionMethod: 'A_VISTA',
     paymentMethod: 'DINHEIRO',
+    paymentTermMonths: '',
     location: '',
     supplierName: '',
     description: '',
@@ -151,6 +153,11 @@ export default function AtivosPage() {
       toast.error('Informe a quantidade de bens (1 a 99).');
       return;
     }
+    const isDeferred = ['A_PRAZO', 'FINANCIAMENTO'].includes(form.acquisitionMethod);
+    if (isDeferred && (!Number.isInteger(Number(form.paymentTermMonths)) || Number(form.paymentTermMonths) < 1 || Number(form.paymentTermMonths) > 600)) {
+      toast.error('Informe o prazo em meses inteiros (1 a 600).');
+      return;
+    }
     setSaving(true);
     try {
       await api.post('/assets', {
@@ -164,6 +171,7 @@ export default function AtivosPage() {
         residualValue: Number(form.residualValue) || 0,
         acquisitionMethod: form.acquisitionMethod,
         paymentMethod: form.paymentMethod,
+        ...(isDeferred ? { paymentTermMonths: Number(form.paymentTermMonths) } : {}),
         ...(form.location ? { location: form.location } : {}),
         ...(form.supplierName ? { supplierName: form.supplierName } : {}),
         ...(form.description ? { description: form.description } : {}),
@@ -266,6 +274,7 @@ export default function AtivosPage() {
                     name: '',
                     acquisitionValue: '',
                     quantity: '1',
+                    paymentTermMonths: '',
                   }));
                   setAcquireOpen(true);
                 }}
@@ -513,7 +522,7 @@ export default function AtivosPage() {
             <Field label="Forma de aquisição" required>
               <Select
                 value={assetForm.acquisitionMethod}
-                onValueChange={(value) => setAssetForm((prev) => ({ ...prev, acquisitionMethod: value }))}
+                onValueChange={(value) => setAssetForm((prev) => ({ ...prev, acquisitionMethod: value, paymentTermMonths: '' }))}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -526,6 +535,12 @@ export default function AtivosPage() {
                 </SelectContent>
               </Select>
             </Field>
+            {['A_PRAZO', 'FINANCIAMENTO'].includes(assetForm.acquisitionMethod) && (
+              <Field label="Prazo total (meses)" required hint="Parcelas mensais sem juros. Até 12 meses no circulante; restante no não circulante.">
+                <Input type="number" min="1" max="600" step="1" value={assetForm.paymentTermMonths}
+                  onChange={(event) => setAssetForm((prev) => ({ ...prev, paymentTermMonths: event.target.value }))} />
+              </Field>
+            )}
             {assetForm.acquisitionMethod === 'A_VISTA' && (
               <Field label="Pagamento">
                 <Select

@@ -1,5 +1,7 @@
 'use client';
 
+import { isValidCnpj } from '@/lib/document';
+
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarRange, Plus, Save, Settings2, Users } from 'lucide-react';
@@ -80,6 +82,10 @@ export default function ConfiguracoesPage() {
   });
 
   async function saveCompany() {
+    if (form.cnpj.trim() && !isValidCnpj(form.cnpj)) {
+      toast.error('CNPJ inválido. Confira os dígitos verificadores.');
+      return;
+    }
     setSaving(true);
     try {
       await api.patch(`/companies/${company!.id}`, {
