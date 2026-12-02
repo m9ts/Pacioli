@@ -1,5 +1,7 @@
 'use client';
 
+import { isValidCpfOrCnpj } from '@/lib/document';
+
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Truck, Users } from 'lucide-react';
@@ -71,6 +73,10 @@ export default function CadastrosPage() {
   async function submit() {
     if (!form.name.trim()) {
       toast.error('Informe o nome.');
+      return;
+    }
+    if (form.document.trim() && !isValidCpfOrCnpj(form.document)) {
+      toast.error('CPF ou CNPJ inválido. Confira os dígitos verificadores.');
       return;
     }
     setSaving(true);

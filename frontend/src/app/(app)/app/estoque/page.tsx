@@ -60,6 +60,7 @@ interface MovementForm {
   quantity: string;
   unitValue: string;
   paymentMethod: string;
+  paymentTermMonths: string;
   documentNumber: string;
   description: string;
   customerId: string;
@@ -99,6 +100,7 @@ export default function EstoquePage() {
     quantity: '',
     unitValue: '',
     paymentMethod: 'DINHEIRO',
+    paymentTermMonths: '',
     documentNumber: '',
     description: '',
     customerId: '',
@@ -155,6 +157,13 @@ export default function EstoquePage() {
       return data;
     },
   });
+
+  const selectedProduct = (options.data ?? []).find((product) => product.id === movementForm.productId);
+  const isAdjustment = ['ENTRADA', 'SAIDA'].includes(movementForm.type);
+  const isDeferred = !isAdjustment && movementForm.paymentMethod === 'A_PRAZO';
+  const insufficientStock = Boolean(selectedProduct && OUT_TYPES.has(movementForm.type) &&
+    Number(movementForm.quantity) > Number(selectedProduct.quantity));
+  const movementTotal = Number(movementForm.quantity) * Number(movementForm.unitValue);
 
   function openEntry(productId = '') {
     setMovementForm({ ...emptyMovement, type: 'COMPRA', productId });
@@ -256,6 +265,14 @@ export default function EstoquePage() {
       toast.error('Selecione o produto e informe a quantidade.');
       return;
     }
+    if (insufficientStock) {
+      toast.error(`Estoque insuficiente: disponível ${selectedProduct.quantity} ${selectedProduct.unit}.`);
+      return;
+    }
+    if (isDeferred && (!Number.isInteger(Number(form.paymentTermMonths)) || Number(form.paymentTermMonths) < 1 || Number(form.paymentTermMonths) > 600)) {
+      toast.error('Informe o prazo em meses inteiros (1 a 600).');
+      return;
+    }
     if (form.type !== 'SAIDA' && (!form.unitValue || Number(form.unitValue) <= 0)) {
       toast.error('Informe o valor unitário da operação.');
       return;
@@ -267,8 +284,9 @@ export default function EstoquePage() {
         type: form.type,
         date: form.date,
         quantity: Number(form.quantity),
-        unitValue: Number(form.unitValue) || undefined,
-        paymentMethod: form.paymentMethod,
+        unitValue: form.type === 'SAIDA' ? undefined : Number(form.unitValue) || undefined,
+        paymentMethod: isAdjustment ? 'DINHEIRO' : form.paymentMethod,
+        ...(isDeferred ? { paymentTermMonths: Number(form.paymentTermMonths) } : {}),
         ...(form.documentNumber ? { documentNumber: form.documentNumber } : {}),
         ...(form.description ? { description: form.description } : {}),
         ...(form.type === 'VENDA' && form.customerId ? { customerId: form.customerId } : {}),
@@ -507,7 +525,7 @@ export default function EstoquePage() {
                       <TableCell className="text-right tabular">{Number(movement.quantity)}</TableCell>
                       <TableCell className="text-right tabular">{formatCurrency(movement.totalValue)}</TableCell>
                       <TableCell className="text-body-sm text-slate-500">
-                        {PAYMENT_LABELS[movement.paymentMethod] ?? movement.paymentMethod}
+                        {PAYMENT_LABELS[movement.paymentMethod] ?? movement.paymentMethod}{movement.paymentTermMonths ? ` (${movement.paymentTermMonths} meses)` : ''}
                       </TableCell>
                       <TableCell className="text-body-sm text-slate-500">
                         {movement.documentNumber ?? '—'}
@@ -717,7 +735,7 @@ export default function EstoquePage() {
             <Field label="Tipo" required>
               <Select
                 value={movementForm.type}
-                onValueChange={(value) => setMovementForm((prev) => ({ ...prev, type: value }))}
+                onValueChange={(value) => setMovementForm((prev) => ({ ...prev, type: value, paymentMethod: ['ENTRADA', 'SAIDA'].includes(value) ? 'DINHEIRO' : prev.paymentMethod, paymentTermMonths: '' }))}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -743,7 +761,7 @@ export default function EstoquePage() {
                 <SelectContent>
                   {(options.data ?? []).map((product: any) => (
                     <SelectItem key={product.id} value={product.id}>
-                      {product.code} — {product.name} ({Number(product.quantity).toFixed(0)} {product.unit})
+                      {product.code} — {product.name} ({Number(product.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {product.unit})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -757,7 +775,7 @@ export default function EstoquePage() {
               />
             </Field>
             <Field
-              label="Quantidade"
+              label="Quantidade de unidades"
               required
               hint={
                 movementForm.type === 'SAIDA'
@@ -772,7 +790,13 @@ export default function EstoquePage() {
                 value={movementForm.quantity}
                 onChange={(event) => setMovementForm((prev) => ({ ...prev, quantity: event.target.value }))}
                 placeholder="0"
+                aria-invalid={insufficientStock}
               />
+              {selectedProduct && OUT_TYPES.has(movementForm.type) && (
+                <p className={insufficientStock ? 'text-sm text-red-600' : 'text-sm text-slate-500'}>
+                  {insufficientStock ? 'Estoque insuficiente. ' : ''}Disponível: {Number(selectedProduct.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {selectedProduct.unit}.
+                </p>
+              )}
             </Field>
             <Field
               label={
@@ -784,14 +808,23 @@ export default function EstoquePage() {
             >
               <Input
                 type="number"
-                step="0.01"
+                step="0.0001"
                 min="0"
-                value={movementForm.unitValue}
+                disabled={movementForm.type === 'SAIDA'}
+                value={movementForm.type === 'SAIDA' ? '' : movementForm.unitValue}
                 onChange={(event) => setMovementForm((prev) => ({ ...prev, unitValue: event.target.value }))}
                 placeholder="0,00"
               />
             </Field>
-            <Field label="Forma de pagamento" required>
+            {movementForm.type !== 'SAIDA' && (
+              <div className="sm:col-span-2 rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+                Valor total da operação: <strong>{formatCurrency(Number.isFinite(movementTotal) ? movementTotal : 0)}</strong>
+                {movementForm.type === 'VENDA' && selectedProduct && (
+                  <p>CMV estimado: {formatCurrency(Number(movementForm.quantity || 0) * Number(selectedProduct.averageCost))} (custo médio × quantidade).</p>
+                )}
+              </div>
+            )}
+            {!isAdjustment && <Field label="Forma de pagamento" required>
               <Select
                 value={movementForm.paymentMethod}
                 onValueChange={(value) => setMovementForm((prev) => ({ ...prev, paymentMethod: value }))}
@@ -805,7 +838,13 @@ export default function EstoquePage() {
                   <SelectItem value="A_PRAZO">A prazo (fornecedores/clientes)</SelectItem>
                 </SelectContent>
               </Select>
-            </Field>
+            </Field>}
+            {isDeferred && (
+              <Field label="Prazo total (meses)" required hint="Parcelas mensais sem juros; até 12 no circulante e o restante no não circulante.">
+                <Input type="number" min="1" max="600" step="1" value={movementForm.paymentTermMonths}
+                  onChange={(event) => setMovementForm((prev) => ({ ...prev, paymentTermMonths: event.target.value }))} />
+              </Field>
+            )}
             <Field label="Documento">
               <Input
                 value={movementForm.documentNumber}
@@ -843,7 +882,7 @@ export default function EstoquePage() {
             <Button variant="outline" onClick={() => setMovementOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={submitMovement} disabled={saving}>
+            <Button onClick={submitMovement} disabled={saving || insufficientStock}>
               {saving ? 'Registrando…' : 'Registrar e contabilizar'}
             </Button>
           </DialogFooter>

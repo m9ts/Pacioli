@@ -166,7 +166,7 @@ export class ImportOpeningService {
     const company = await this.companies.create(user, {
       legalName: String(payload.legalName).trim(),
       tradeName: String(payload.tradeName).trim(),
-      cnpj: payload.cnpj ? String(payload.cnpj).replace(/\D/g, '') : undefined,
+      cnpj: payload.cnpj ? String(payload.cnpj) : undefined,
       city: payload.city,
       state: payload.state,
       email: payload.email,

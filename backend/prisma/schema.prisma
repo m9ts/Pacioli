@@ -367,6 +367,7 @@ model StockMovement {
   totalValue  Decimal            @db.Decimal(18, 2)
   balanceAfter Decimal           @db.Decimal(18, 3)
   paymentMethod PaymentMethod    @default(DINHEIRO)
+  paymentTermMonths Int?
   documentNumber String?
   description String?
   customerId  String?
@@ -435,6 +436,7 @@ model Asset {
   depreciationAccountId String?
   depreciationExpenseAccountId String?
   acquisitionMethod AcquisitionMethod @default(A_VISTA)
+  paymentTermMonths Int?
   usefulLifeMonths Int
   residualValue    Decimal         @db.Decimal(18, 2) @default(0)
   depreciationMethod DepreciationMethod @default(LINEAR)

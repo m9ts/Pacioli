@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { isValidCpfOrCnpj, normalizeDocument } from '../common/utils/document';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CreatePartnerDto, UpdatePartnerDto } from './dto/partner.dto';
@@ -6,6 +7,14 @@ import { CreatePartnerDto, UpdatePartnerDto } from './dto/partner.dto';
 @Injectable()
 export class PartnersService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private validateDocument(dto: CreatePartnerDto | UpdatePartnerDto) {
+    if (dto.document == null) return;
+    if (typeof dto.document !== 'string' || (dto.document.trim() && !isValidCpfOrCnpj(dto.document))) {
+      throw new BadRequestException('CPF ou CNPJ inválido. Confira os dígitos verificadores.');
+    }
+    dto.document = normalizeDocument(dto.document);
+  }
 
   private delegate(kind: 'customer' | 'supplier'): Prisma.CustomerDelegate | Prisma.SupplierDelegate {
     return (kind === 'customer' ? this.prisma.customer : this.prisma.supplier) as any;
@@ -30,6 +39,7 @@ export class PartnersService {
   }
 
   async create(companyId: string, kind: 'customer' | 'supplier', dto: CreatePartnerDto) {
+    this.validateDocument(dto);
     const delegate = this.delegate(kind) as any;
     const duplicate = await delegate.findFirst({
       where: { companyId, name: { equals: dto.name, mode: 'insensitive' } },
@@ -50,6 +60,7 @@ export class PartnersService {
   }
 
   async update(companyId: string, kind: 'customer' | 'supplier', id: string, dto: UpdatePartnerDto) {
+    this.validateDocument(dto);
     const delegate = this.delegate(kind) as any;
     const existing = await delegate.findFirst({ where: { id, companyId } });
     if (!existing) throw new NotFoundException('Cadastro não encontrado.');
