@@ -701,7 +701,6 @@ export class ExportService {
               { header: 'Nome', width: '3' },
               { header: 'Classificação', width: '1.4' },
               { header: 'Natureza', width: '1' },
-              { header: 'Tipo', width: '1' },
               { header: 'Situação', width: '60' },
             ],
             rows: accounts.map((account) => [
@@ -709,7 +708,6 @@ export class ExportService {
               account.name,
               account.classification,
               account.nature,
-              account.type,
               account.active ? 'Ativa' : 'Inativa',
             ]),
           },

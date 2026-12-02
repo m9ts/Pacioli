@@ -427,12 +427,12 @@ lançamento manual de ajuste no **Livro Diário**.
 
 ### 4.11 Plano de Contas
 
-Mostra a estrutura de contas da empresa em árvore, com código, nome, classificação,
-natureza e tipo (sintética ou analítica).
+Mostra a estrutura de contas da empresa em árvore, com código, nome, classificação e
+natureza.
 
 - Contas marcadas como **sistema** alimentam a escrituração automática; evite excluí-las.
-- Use **Nova conta** para incluir uma conta solta ou o ícone **+** ao lado de uma conta para
-  criar uma **conta filha**.
+- Use **Nova conta** para incluir uma conta de lançamento ou o ícone **+** ao lado de uma
+  conta de grupo para criar uma **subconta**.
 - Contas podem ser excluídas enquanto não estiverem em uso — o ícone de exclusão só aparece
   quando a exclusão é permitida.
 - A versão atual **não oferece edição** de contas pela interface. Para renomear, é preciso

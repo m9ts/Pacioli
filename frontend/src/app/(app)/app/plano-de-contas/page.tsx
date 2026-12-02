@@ -139,6 +139,7 @@ export default function PlanoDeContasPage() {
       name: '',
       classification: parent?.classification ?? 'ATIVO',
       nature: (parent?.nature ?? 'DEVEDORA') as 'DEVEDORA' | 'CREDORA',
+      // Contas criadas pela interface são de lançamento (recebem partidas).
       type: 'ANALITICA',
       parentId: parent?.id ?? '',
     });
@@ -172,22 +173,21 @@ export default function PlanoDeContasPage() {
           <TableCell className="text-center text-slate-500">
             {account.nature === 'DEVEDORA' ? 'Devedora' : 'Credora'}
           </TableCell>
-          <TableCell className="text-center">
-            {account.type === 'ANALITICA' ? <Badge variant="default">Analítica</Badge> : <Badge variant="outline">Sintética</Badge>}
-          </TableCell>
           <TableCell className="text-center tabular text-slate-500">{account.lineCount}</TableCell>
           <TableCell>
             <div className="flex items-center justify-end gap-1">
               {canWrite && (
                 <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => startCreate(account)}
-                    title="Adicionar conta filha"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
+                  {account.type === 'SINTETICA' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => startCreate(account)}
+                      title="Adicionar subconta"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
                   {account.canDelete && (
                     <Button variant="ghost" size="sm" onClick={() => remove(account)} title="Excluir">
                       <Trash2 className="h-3.5 w-3.5 text-red-500" />
@@ -246,7 +246,6 @@ export default function PlanoDeContasPage() {
                   <th className="px-3 py-2 text-left">Conta</th>
                   <th className="w-40 px-3 py-2 text-left">Classificação</th>
                   <th className="w-28 px-3 py-2 text-center">Natureza</th>
-                  <th className="w-24 px-3 py-2 text-center">Tipo</th>
                   <th className="w-20 px-3 py-2 text-center">Lanç.</th>
                   <th className="w-28 px-3 py-2 text-right">Ações</th>
                 </tr>
@@ -254,7 +253,7 @@ export default function PlanoDeContasPage() {
               <tbody>
                 {accounts.isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       Carregando plano de contas…
                     </td>
                   </tr>
@@ -262,7 +261,7 @@ export default function PlanoDeContasPage() {
                   renderRows(null, 0)
                 ) : (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       Nenhuma conta cadastrada.
                     </td>
                   </tr>
@@ -279,7 +278,7 @@ export default function PlanoDeContasPage() {
           <DialogHeader>
             <DialogTitle>{form.id ? 'Editar conta' : 'Nova conta'}</DialogTitle>
             <DialogDescription>
-              {form.parentId ? 'A conta será criada sob a conta sintética selecionada.' : 'Crie uma conta de primeiro nível.'}
+              {form.parentId ? 'A conta será criada como subconta da conta selecionada.' : 'Crie uma conta de primeiro nível.'}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -328,20 +327,6 @@ export default function PlanoDeContasPage() {
                     <SelectContent>
                       <SelectItem value="DEVEDORA">Devedora</SelectItem>
                       <SelectItem value="CREDORA">Credora</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Tipo">
-                  <Select
-                    value={form.type}
-                    onValueChange={(value) => setForm((prev) => ({ ...prev, type: value as any }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ANALITICA">Analítica (movimentável)</SelectItem>
-                      <SelectItem value="SINTETICA">Sintética (agregadora)</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
