@@ -12,6 +12,8 @@ automática.
 
 ## Índice
 
+> **Leia primeiro:** [Conceitos essenciais](#conceitos-essenciais) — o mínimo de contabilidade para usar o simulador com segurança.
+
 1. [Como entrar no site](#1-como-entrar-no-site)
 2. [Criar e abrir uma empresa](#2-criar-e-abrir-uma-empresa)
 3. [Conhecendo a tela](#3-conhecendo-a-tela)
@@ -21,6 +23,73 @@ automática.
 7. [Roteiro sugerido para a disciplina](#7-roteiro-sugerido-para-a-disciplina)
 8. [Perguntas frequentes](#8-perguntas-frequentes)
 9. [Para desenvolvedores](#9-para-desenvolvedores)
+
+**Apêndices**
+
+- [Exemplo guiado completo](#apêndice-a-exemplo-guiado-completo)
+- [Glossário](#apêndice-b-glossário)
+
+---
+
+## Conceitos essenciais
+
+Esta seção resume o mínimo de contabilidade necessário para usar o simulador. Se você já
+cursou Contabilidade Geral, use-a como revisão rápida.
+
+### Partidas dobradas
+
+Todo lançamento contábil tem **dois lados**: um **débito** e um **crédito**, sempre de
+mesmo valor. É por isso que o botão **Registrar lançamento** só libera quando os totais de
+débito e crédito são iguais. A soma de todos os débitos de um período é sempre igual à soma
+de todos os créditos — é isso que o Balancete verifica.
+
+### Débito não é dívida
+
+Na linguagem comum, “débito” lembra dívida. Na contabilidade, é apenas o nome de um dos
+lados do lançamento. Uma forma simples de lembrar:
+
+> **Debita quem recebe o recurso; credita quem entrega o recurso.**
+> Numa compra à vista, o Estoque recebe a mercadoria (débito) e o Caixa entrega o dinheiro
+> (crédito).
+
+A natureza de cada conta indica em que lado ela **aumenta**:
+
+| Conta | Aumenta com | Diminui com | Natureza |
+| --- | --- | --- | --- |
+| Ativo (bens e direitos) | Débito | Crédito | Devedora |
+| Passivo (obrigações) | Crédito | Débito | Credora |
+| Patrimônio Líquido | Crédito | Débito | Credora |
+| Receita | Crédito | Débito | Credora |
+| Despesa e custo | Débito | Crédito | Devedora |
+
+### A equação do Balanço
+
+O Balanço Patrimonial parte de uma igualdade:
+
+> **Ativo = Passivo + Patrimônio Líquido**
+
+- **Ativo** — onde os recursos estão aplicados: caixa, estoque, clientes, máquinas;
+- **Passivo** — de onde vieram os recursos de terceiros: fornecedores, empréstimos;
+- **Patrimônio Líquido (PL)** — os recursos próprios: capital dos sócios e resultados
+  acumulados.
+
+Se a igualdade não fecha, há algum lançamento ou classificação incorreta.
+
+### Regime de competência
+
+Receitas e despesas pertencem ao período em que o fato aconteceu, **não** ao período do
+pagamento ou recebimento. Uma venda a prazo em dezembro é receita de dezembro, mesmo que o
+cliente pague em janeiro. No simulador, vale a **data do lançamento**.
+
+### O caminho dos relatórios
+
+| Relatório | Para que serve |
+| --- | --- |
+| **Livro Diário** | Registra o que aconteceu, em ordem cronológica. |
+| **Livro Razão** | Mostra a movimentação e o saldo de uma conta. |
+| **Balancete** | Confere se débitos e créditos estão equilibrados. |
+| **Balanço Patrimonial** | Mostra a posição do patrimônio em uma data. |
+| **DRE** | Mostra se a empresa deu lucro ou prejuízo no período. |
 
 ---
 
@@ -143,6 +212,17 @@ Para cada item:
 3. Informe o **valor**;
 4. Use **Adicionar item** para incluir mais linhas.
 
+Cada tipo afeta um grupo diferente do Balanço:
+
+| Tipo | O que representa | Exemplos | Grupo |
+| --- | --- | --- | --- |
+| **Bem** | Algo que a empresa possui | dinheiro, estoque, máquinas | Ativo |
+| **Direito** | Algo que a empresa tem a receber | duplicatas a receber | Ativo |
+| **Obrigação** | Algo que a empresa deve | fornecedores a pagar, empréstimos | Passivo |
+
+Bens e direitos aumentam o Ativo; obrigações aumentam o Passivo. O patrimônio inicial
+líquido é a diferença entre o que entra e o que sai.
+
 O resumo mostra o capital social, o patrimônio inicial líquido e o caixa restante. Se o
 patrimônio inicial superar o capital, aumente o capital social.
 
@@ -249,6 +329,30 @@ Ações disponíveis:
    os dois lados são iguais.
 5. Clique em **Registrar lançamento**. O lançamento recebe um número automático.
 
+**Como escolher débito e crédito**
+
+Use a natureza da conta (veja [Conceitos essenciais](#conceitos-essenciais)) e a regra
+“debita quem recebe, credita quem entrega”. Alguns lançamentos comuns:
+
+| Operação | Débito | Crédito |
+| --- | --- | --- |
+| Integralização de capital | Caixa | Capital Social |
+| Compra de mercadoria à vista | Estoque | Caixa |
+| Compra de mercadoria a prazo | Estoque | Fornecedores |
+| Venda à vista | Caixa | Receita de Vendas |
+| Baixa do estoque vendido (CMV) | CMV | Estoque |
+| Venda a prazo | Clientes | Receita de Vendas |
+| Pagamento de fornecedor | Fornecedores | Caixa |
+| Recebimento de cliente | Caixa | Clientes |
+| Despesa paga à vista | Despesa (ex.: Aluguéis) | Caixa |
+
+> Nas vendas há **duas partidas**: uma pela receita e outra pelo custo da mercadoria
+> vendida (CMV). No módulo **Estoque**, o sistema cria as duas automaticamente. No
+> lançamento manual do Diário, registre as duas.
+
+Para a **depreciação**, o raciocínio é o mesmo: débito em **Despesa de Depreciação** e
+crédito em **Depreciação Acumulada**.
+
 **Filtros:** data inicial (**De**), data final (**Até**) e conta contábil.
 
 Na tela, os lançamentos aparecem do **mais recente para o mais antigo**, pela ordem de
@@ -281,6 +385,12 @@ Confere débitos, créditos e saldos de todas as contas analíticas no período.
    lançamentos.
 3. Exporte em **Excel** ou **PDF**.
 
+**Como ler:** o Balancete lista as contas **analíticas** (as que recebem lançamento) e
+mostra, para cada uma, o saldo anterior, o movimento do período e o saldo final, nos lados
+devedor (D) e credor (C). **Equilibrado** significa que a soma dos débitos é igual à soma
+dos créditos. Se aparecer **Divergência**, revise os lançamentos e estornos do período
+antes de usar os números.
+
 ### 4.6 Balanço Patrimonial
 
 Mostra a posição da empresa em uma data:
@@ -293,6 +403,21 @@ Mostra a posição da empresa em uma data:
 2. Confira o indicador de equilíbrio entre Ativo e Passivo + Patrimônio Líquido.
 3. Exporte em **Excel** ou **PDF**.
 
+**Como ler:** o Ativo mostra onde os recursos estão aplicados; o Passivo, o que a empresa
+deve a terceiros; o Patrimônio Líquido, o que pertence aos sócios. **Circulante** reúne os
+itens de curto prazo (até 12 meses); **não circulante**, os de longo prazo.
+
+Três leituras úteis:
+
+- **Liquidez corrente** = Ativo circulante ÷ Passivo circulante. Acima de 1 indica que a
+  empresa tem recursos de curto prazo para honrar as dívidas de curto prazo.
+- **Endividamento** = Passivo ÷ Ativo total. Mostra quanto do patrimônio é financiado por
+  terceiros.
+- **Composição do PL** = capital dos sócios + resultados acumulados.
+
+O Balanço sempre deve fechar: **Ativo = Passivo + PL**. O próprio relatório indica se está
+equilibrado.
+
 ### 4.7 DRE — Demonstração do Resultado do Exercício
 
 Mostra receitas, custos e despesas até o resultado do exercício.
@@ -301,6 +426,29 @@ Mostra receitas, custos e despesas até o resultado do exercício.
 2. Se quiser, marque **Comparar com período anterior**.
 3. Analise a estrutura do resultado e a composição por conta.
 4. Exporte em **Excel** ou **PDF**.
+
+**Como ler:** a DRE segue uma ordem:
+
+> Receita bruta − deduções = **receita líquida** − CMV = **lucro bruto** − despesas =
+> **resultado do exercício**.
+
+Duas medidas ajudam na análise:
+
+- **Margem bruta** = Lucro bruto ÷ Receita líquida;
+- **Margem líquida** = Resultado do exercício ÷ Receita líquida.
+
+Resultado positivo aumenta o Patrimônio Líquido; negativo reduz.
+
+**Checklist antes de encerrar:**
+
+1. Todos os fatos do período estão lançados no **Livro Diário**.
+2. O **Estoque** está coerente (sem saldo negativo e com custo médio correto).
+3. A **depreciação do mês** foi contabilizada.
+4. O **Balancete** está equilibrado, sem divergência.
+5. O **Balanço** fecha (Ativo = Passivo + PL).
+6. A **DRE** foi revisada (receitas, CMV e despesas).
+7. As exportações em PDF/Excel foram feitas e guardadas.
+8. Só então clique em **Encerrar**.
 
 **Encerrar o exercício:** quando o período estiver correto e revisado, clique em
 **Encerrar** e confirme a data do encerramento. O sistema:
@@ -510,6 +658,18 @@ só aceita contas de **Professor** ou **Administrador**.
 - **Valores em reais (R$)** e datas no formato **dd/mm/aaaa**.
 - **Cada empresa é isolada:** os dados de uma não aparecem nas outras.
 
+### Erros comuns e como corrigir
+
+| Sintoma | Causa provável | O que fazer |
+| --- | --- | --- |
+| **Divergência** no Balancete | Lançamento com débito ≠ crédito ou importação incompleta | Revise os lançamentos e estornos do período |
+| Balanço não fecha | Conta classificada no grupo errado ou abertura incompleta | Confira o Plano de Contas e os lançamentos de abertura |
+| Resultado inesperado na DRE | Receita e despesa trocadas, ou CMV não lançado | Confira a natureza das contas no Razão e na DRE |
+| Estoque negativo | Saída sem entrada correspondente | Registre a entrada que faltou ou corrija a movimentação |
+| Depreciação do mês não aparece | Mês já contabilizado, ativo baixado ou fora da janela | Confira a prévia na página **Depreciação** |
+| Lançamento na conta errada | Escolha incorreta no momento do registro | Faça o **estorno** e registre novamente |
+| Período encerrado por engano | Encerramento antes da revisão | A interface não reabre o período; planeje antes de encerrar |
+
 ---
 
 ## 7. Roteiro sugerido para a disciplina
@@ -526,6 +686,9 @@ Uma ordem possível para construir o trabalho completo:
 8. Analisar a **DRE**.
 9. **Encerrar o período**.
 10. Exportar os relatórios em Excel ou PDF.
+
+> O [Exemplo guiado completo](#apêndice-a-exemplo-guiado-completo) mostra esse roteiro do
+> início ao fim, com números.
 
 ---
 
@@ -602,4 +765,130 @@ npm run dev
 ```
 
 O site fica em `http://localhost:3000` e a API em `http://localhost:4000/api`.
+
+---
+
+## Apêndice A — Exemplo guiado completo
+
+A empresa fictícia **Empresa Exemplo Ltda.** (Comércio) abre o exercício de 2026 com
+capital de **R$ 50.000,00** e realiza as operações abaixo. Os valores estão em reais.
+
+| # | Operação | Débito | Crédito | Valor |
+| --- | --- | --- | --- | ---: |
+| 1 | Integralização do capital | Caixa | Capital Social | 50.000,00 |
+| 2 | Compra de 100 un. a R$ 200, à vista | Estoque | Caixa | 20.000,00 |
+| 3 | Compra de 50 un. a R$ 200, a prazo | Estoque | Fornecedores | 10.000,00 |
+| 4a | Venda de 80 un. a R$ 350, à vista | Caixa | Receita de Vendas | 28.000,00 |
+| 4b | CMV da venda (80 × R$ 200) | CMV | Estoque | 16.000,00 |
+| 5a | Venda de 40 un. a R$ 350, a prazo | Clientes | Receita de Vendas | 14.000,00 |
+| 5b | CMV da venda (40 × R$ 200) | CMV | Estoque | 8.000,00 |
+| 6 | Compra de móveis à vista | Móveis e Utensílios | Caixa | 6.000,00 |
+| 7 | Pagamento parcial de fornecedor | Fornecedores | Caixa | 6.000,00 |
+| 8 | Recebimento parcial de cliente | Caixa | Clientes | 9.000,00 |
+| 9 | Despesas administrativas à vista | Despesas Administrativas | Caixa | 3.000,00 |
+| 10 | Depreciação do mês (6.000 ÷ 60) | Despesa de Depreciação | Depreciação Acumulada | 100,00 |
+
+> As operações 2 a 5 podem ser feitas pelo módulo **Estoque**, que gera os lançamentos
+> automaticamente. As demais são lançamentos manuais no **Livro Diário**.
+
+**Saldos antes do encerramento**
+
+| Conta | Saldo | Lado |
+| --- | ---: | --- |
+| Caixa | 52.000,00 | D |
+| Estoque | 6.000,00 | D |
+| Clientes | 5.000,00 | D |
+| Móveis e Utensílios | 6.000,00 | D |
+| Depreciação Acumulada | 100,00 | C |
+| Fornecedores | 4.000,00 | C |
+| Capital Social | 50.000,00 | C |
+| Receita de Vendas | 42.000,00 | C |
+| CMV | 24.000,00 | D |
+| Despesas Administrativas | 3.000,00 | D |
+| Despesa de Depreciação | 100,00 | D |
+
+Conferência: débitos = 96.100,00; créditos = 96.100,00. O Balancete está equilibrado.
+
+**DRE do exercício**
+
+| Linha | Valor |
+| --- | ---: |
+| Receita bruta de vendas | 42.000,00 |
+| (−) CMV | (24.000,00) |
+| **= Lucro bruto** | **18.000,00** |
+| (−) Despesas administrativas | (3.000,00) |
+| (−) Despesa de depreciação | (100,00) |
+| **= Resultado do exercício** | **14.900,00** |
+
+Margem bruta = 18.000 ÷ 42.000 = **42,9%**. Margem líquida = 14.900 ÷ 42.000 = **35,5%**.
+
+Esta DRE é a do período **antes do encerramento**. Depois do encerramento, as contas de
+resultado ficam zeradas e o lucro passa a aparecer no Patrimônio Líquido.
+
+**Encerramento**
+
+O lançamento de encerramento zera as contas de resultado e leva o lucro para o PL:
+
+- **Débito** em Receita de Vendas: 42.000,00;
+- **Crédito** em CMV: 24.000,00;
+- **Crédito** em Despesas Administrativas: 3.000,00;
+- **Crédito** em Despesa de Depreciação: 100,00;
+- **Crédito** em Lucro do Exercício (PL): 14.900,00.
+
+<div style="page-break-before: always"></div>
+
+**Balanço Patrimonial após o encerramento**
+
+| Grupo | Conta | Valor |
+| --- | --- | ---: |
+| Ativo circulante | Caixa | 52.000,00 |
+| | Clientes | 5.000,00 |
+| | Estoque | 6.000,00 |
+| Ativo não circulante | Móveis e Utensílios | 6.000,00 |
+| | (−) Depreciação Acumulada | (100,00) |
+| **Total do Ativo** | | **68.900,00** |
+| Passivo circulante | Fornecedores | 4.000,00 |
+| Patrimônio Líquido | Capital Social | 50.000,00 |
+| | Lucro do Exercício | 14.900,00 |
+| **Total do Passivo + PL** | | **68.900,00** |
+
+Leitura rápida: liquidez corrente = 63.000 ÷ 4.000 = **15,75**; endividamento =
+4.000 ÷ 68.900 = **5,8%**. A empresa é pouco endividada e tem folga de caixa no curto prazo.
+
+---
+
+## Apêndice B — Glossário
+
+| Termo | Significado |
+| --- | --- |
+| **Ativo** | Bens e direitos da empresa (caixa, estoque, clientes, imóveis). |
+| **Passivo** | Obrigações com terceiros (fornecedores, empréstimos, impostos a pagar). |
+| **Patrimônio Líquido (PL)** | Recursos próprios: capital dos sócios e resultados acumulados. |
+| **Débito** | Um dos lados do lançamento; aumenta o Ativo e as despesas. Não é sinônimo de dívida. |
+| **Crédito** | O outro lado do lançamento; aumenta o Passivo, o PL e as receitas. |
+| **Partida dobrada** | Método em que todo lançamento tem débito e crédito de igual valor. |
+| **Lançamento** | Registro de uma operação no Livro Diário. |
+| **Conta analítica** | Conta que recebe lançamentos; aparece no Balancete. |
+| **Conta sintética** | Conta de grupo, que soma as analíticas; não recebe lançamento. |
+| **Balancete** | Relatório que confere débitos, créditos e saldos das contas. |
+| **Balanço Patrimonial** | Demonstração da posição do Ativo, Passivo e PL em uma data. |
+| **DRE** | Demonstração do Resultado do Exercício: receitas, custos, despesas e resultado. |
+| **Receita** | Entrada de recursos pelas vendas ou serviços prestados. |
+| **Despesa** | Gasto que reduz o resultado (aluguel, salários, energia). |
+| **Custo** | Gasto ligado diretamente à produção ou à mercadoria vendida. |
+| **CMV** | Custo das Mercadorias Vendidas. |
+| **Lucro bruto** | Receita líquida menos o CMV. |
+| **Margem** | Relação percentual entre lucro e receita. |
+| **Regime de competência** | Receitas e despesas no período do fato, não do pagamento. |
+| **Estorno** | Lançamento inverso que anula outro, mantendo o histórico. |
+| **Depreciação** | Perda de valor de um bem pelo uso, tempo ou obsolescência. |
+| **Depreciação acumulada** | Soma das depreciações já lançadas de um ativo. |
+| **Valor residual** | Valor estimado do bem ao fim da vida útil. |
+| **Vida útil** | Tempo estimado de uso do bem, em meses ou anos. |
+| **Ativo imobilizado** | Bens duráveis usados na operação (máquinas, móveis, veículos). |
+| **Capital social** | Valor aportado pelos sócios na abertura da empresa. |
+| **Período contábil** | Intervalo de datas ao qual os lançamentos pertencem. |
+| **Encerramento** | Fechamento do período, com a transferência do resultado para o PL. |
+| **Liquidez corrente** | Ativo circulante ÷ Passivo circulante. |
+| **Endividamento** | Passivo ÷ Ativo total. |
 
